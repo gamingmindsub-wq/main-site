@@ -381,3 +381,6 @@ html:has(.popup[open]) { overflow: hidden; }
 .ad small { display: block; margin-bottom: 8px; font-size: 13px; color: var(--ink-soft); text-align: center; }
 .ad .adsbygoogle { display: block; min-height: 250px; }
 @media (min-width: 900px) { .ad .adsbygoogle { min-height: 90px; } }
+
+/* Gameplay clip on each game page */
+.clip { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #000; }
