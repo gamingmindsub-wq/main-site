@@ -1,0 +1,19 @@
+{
+  "redirects": [
+    {
+      "source": "/hyper-casual-games.html",
+      "destination": "/arcade-games.html",
+      "permanent": true
+    },
+    {
+      "source": "/games/water-runner.html",
+      "destination": "/games/seabed-sprint.html",
+      "permanent": true
+    },
+    {
+      "source": "/classic-games.html",
+      "destination": "/puzzle-brain-games.html",
+      "permanent": true
+    }
+  ]
+}
