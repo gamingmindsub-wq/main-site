@@ -67,10 +67,9 @@
     let on = null, wait = 0;
     const stop = () => {
       clearTimeout(wait);
-      if (!on) return;
-      const v = $('video', on);
-      if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }
-      on = null;
+      const card = on; on = null;
+      const v = card && $('video', card);
+      if (v) { v.remove(); v.pause(); v.removeAttribute('src'); v.load(); }
     };
     const show = card => {
       if (card === on) return;
