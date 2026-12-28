@@ -97,7 +97,10 @@ test('analytics: nothing before consent, nothing after no, nothing on kids\' pag
   let p = await open('/index.html'); await p.waitForSelector('.consent'); assert.equal(await p.evaluate(() => typeof window.gtag + document.querySelectorAll('script[src*=googletagmanager]').length), 'undefined0');
   await shot(p, 'consent'); await p.click('.consent button:nth-child(2)'); await p.reload(); await p.waitForTimeout(400);
   assert.equal(await p.$('.consent'), null); assert.equal(await p.evaluate(() => typeof window.gtag), 'undefined');
-  await p.click('.legal [data-consent]'); await p.click('.consent button:nth-child(1)'); assert.equal(await p.evaluate(() => typeof window.gtag), 'function');
+  assert.equal(await p.getByText(/cookie/i).count(), 0);
+  await p.goto(SITE + '/privacy.html'); await p.click('#choice [data-consent]'); await p.click('.consent button:nth-child(1)'); assert.equal(await p.evaluate(() => typeof window.gtag), 'function');
+  // Once enabled it is never asked again, on any page
+  for (const f of ['/games.html', '/games/sudoku.html', '/about.html', '/index.html']) { await p.goto(SITE + f); await p.waitForFunction(() => window.gtag); assert.equal(await p.$('.consent'), null, f); assert.equal(await p.getByText(/cookie/i).count(), 0, f); }
   await listed(p); await p.click('.card[data-slug=lion-barber]'); await p.waitForSelector('.popup[open]'); assert.deepEqual(await events(p), []); await p.context().close();
   p = await open('/games/lion-barber.html', { consent: true }); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => typeof window.gtag), 'undefined'); await p.context().close();
   const ctx = await browser.newContext(); await ctx.addInitScript(() => Object.defineProperty(navigator, 'globalPrivacyControl', { value: true }));

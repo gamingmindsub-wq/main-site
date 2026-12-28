@@ -98,8 +98,8 @@
     }));
     document.body.append(box);
   }
-  const legal = document.querySelector('.legal'), own = document.getElementById('choice');
-  if (legal && !gpc) { const b = document.createElement('button'); b.type = 'button'; b.dataset.consent = ''; b.textContent = 'Cookie choice'; legal.append(b); }
+  // Asked once and then remembered. The privacy page is the only place to change the answer.
+  const own = document.getElementById('choice');
   if (own && !gpc) own.hidden = false;
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-consent]')) ask(); });
 

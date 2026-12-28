@@ -52,7 +52,7 @@ because the site has no favorites.
 
 - Every visitor is asked first. Google's script is not loaded until they choose "Enable cookies".
 - A browser that sends Global Privacy Control is never asked and never counted.
-- "Cookie choice" at the bottom of each page changes the answer. Choosing no also removes the cookies.
+- The question is asked once. "Change my choice" on the privacy page is the only place to change the answer. Choosing no also removes the cookies.
 - **Kids' games are not counted at all**, on their own pages or from other lists. Rules for children's sites (such as
   COPPA in the US) are strict about tracking, and your privacy page already keeps ads off those pages. Ask a lawyer
   before changing this. It is decided by the two `'kids'` checks in `assets/js/analytics.js`.
