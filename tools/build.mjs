@@ -22,7 +22,7 @@ if (key) {
   // Only the key meant for browsers may ever reach the website
   let role = key.startsWith('sb_publishable_') ? 'anon' : '';
   try { role = role || JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role; } catch (e) { /* not a key we know */ }
-  if (role !== 'anon') stop('SUPABASE_PUBLISHABLE_KEY is not a publishable (or anon) key. Never use a secret or service_role key here.');
+  if (role !== 'anon') stop('SUPABASE_PUBLISHABLE_KEY is not a publishable (or anon) key. ' + (key.startsWith('sb_secret_') ? 'It is a secret key (sb_secret_...). ' : role ? 'Its role is ' + role + '. ' : '') + 'It should start with sb_publishable_. Never use a secret or service_role key here.');
 }
 
 const skip = new Set(['tests', 'tools', 'docs', 'supabase', 'node_modules', 'README.md', 'GAME-PLAN.md', 'vercel.json']);
