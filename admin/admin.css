@@ -178,3 +178,7 @@ dialog { border-radius: var(--round); } #toast { border-radius: 10px; }
 .gate .eye:hover { background: var(--bg); color: var(--ink); }
 @media (max-width: 1080px) { table { overflow: visible; box-shadow: none; } tr { border: 0; border-radius: var(--round); box-shadow: var(--lift); } .tiles { grid-template-columns: repeat(3, 1fr); } .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 800px) { .logo { width: 170px; margin: 0 16px 10px; } nav { padding: 0 12px 8px; } nav a { margin: 0; padding: 9px 12px; } .tiles { grid-template-columns: 1fr 1fr; } .upload, .door { grid-template-columns: minmax(0, 1fr); } .covers { grid-template-columns: repeat(6, 1fr); height: auto; } .covers img { aspect-ratio: 1; } .form { gap: 14px; } }
+.prompt { display: grid; gap: 14px; margin-bottom: 18px; background: linear-gradient(120deg, #fff3c9, #ece6ff); }
+.prompt h2, .prompt p { margin: 0; }
+.prompt summary { width: fit-content; font-weight: 600; cursor: pointer; }
+.prompt-text { margin-top: 12px; font: 14px/1.5 ui-monospace, Consolas, monospace; }

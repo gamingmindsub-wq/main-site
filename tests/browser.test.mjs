@@ -199,6 +199,17 @@ test('uploads: only the script is needed, and bad scripts are refused', async ()
   const second = (await api.db.query("select * from games where script_key = 'tiny-tap'")).rows[0]; assert.notEqual(second.script_path, first.script_path); assert.equal(second.name, 'Tiny Tap'); await p.context().close();
 });
 
+test('uploads: the prompt for an AI is copied, and its own example passes the upload test', async () => {
+  const p = await open('/admin/#new', { context: { permissions: ['clipboard-read', 'clipboard-write'] } }); await signIn(p, 'admin@example.test'); await p.waitForSelector('.prompt');
+  await p.getByLabel(/^Your game idea/).fill('A snail that delivers cakes'); await p.click('.prompt .go'); await p.waitForFunction(() => /prompt is copied/.test(document.getElementById('toast').textContent));
+  const text = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, ''); await shot(p, 'admin-prompt');
+  assert.match(text, /A snail that delivers cakes/); assert.match(text, /Tic-Tac-Toe/); assert.match(text, /Puzzle and brain games/); assert.ok(!/undefined|\[object/.test(text));
+  const code = text.slice(text.indexOf("GML.register('pond-hop'"), text.indexOf('BEFORE YOU ANSWER'));
+  await p.setInputFiles('input[accept^=".js"]', js(code, 'pond-hop.js')); await p.waitForFunction(() => /\b(good|bad)\b/.test(document.querySelector('.trial-say').className), null, { timeout: 20000 }); assert.match(await p.textContent('.trial-say'), /works/); await shot(p, 'admin-prompt-example');
+  // Every helper the prompt names really exists
+  const v = await open('/games/sudoku.html'), used = [...new Set(text.match(/GML\.(kit|ui)\.\w+/g))]; assert.ok(used.length > 15); assert.deepEqual(await v.evaluate(l => l.filter(n => typeof n.split('.').slice(1).reduce((o, k) => o && o[k], GML) !== 'function'), used), []); await v.context().close(); await p.context().close();
+});
+
 test('accounts off: games save in the browser as before, and nothing asks for an account', async () => {
   await accounts(false); const p = await open('/games/sudoku.html'); await listed(p); await p.waitForTimeout(300);
   assert.equal(await p.$('.nav .me'), null); assert.equal(await p.$('.guest-hint'), null); await p.evaluate(() => GML.store.set('gml-best-sudoku', 7)); assert.deepEqual(await kept(p), ['gml-best-sudoku']);

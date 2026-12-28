@@ -45,7 +45,7 @@ Visitors see a change within about a minute, on their next page. The page of a h
 
 ## 4. Adding a new game
 
-You only need the game's `.js` file.
+You only need the game's `.js` file. **Copy prompt** on that page gives you a text for an AI that explains exactly how to write one.
 
 1. Choose **Add New Game** and pick the file. It is checked and then played for a few seconds in a sealed frame that cannot
    reach the website, the login or the internet.

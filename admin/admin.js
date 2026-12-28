@@ -213,6 +213,22 @@
         field('Status', h('select', { onchange: set('status') }, options(Object.entries(STATUS), filter.status, 'Any status')))), count, box];
   };
 
+  // A ready-made text for an AI, so the file it writes passes the upload test
+  const promptBox = () => {
+    const idea = h('textarea', { rows: 3, maxLength: 2000, placeholder: 'A hedgehog delivers pizza on a skateboard. Jump over puddles and catch the slices.' });
+    const text = h('textarea', { className: 'prompt-text', readOnly: true, rows: 14, 'aria-label': 'The prompt' }), full = h('details', {}, h('summary', {}, 'Read the prompt'), text);
+    const fill = () => { text.value = GML_PROMPT({ idea: idea.value.trim(), names: games.map(g => g.name), categories: cats.map(c => c.name) }); };
+    idea.addEventListener('input', fill); fill();
+    const copy = h('button', { type: 'button', className: 'go', onclick: async () => {
+      try { await navigator.clipboard.writeText(text.value); }
+      catch (e) { full.open = true; text.focus(); text.select(); if (!document.execCommand('copy')) return toast('Press Ctrl + C to copy the marked text.', true); }
+      copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy prompt'; }, 2500); toast('The prompt is copied. Paste it into an AI such as Claude or ChatGPT.');
+    } }, 'Copy prompt');
+    return h('section', { className: 'panel prompt' }, h('h2', {}, 'Let an AI make the game'),
+      h('p', {}, 'Write your idea, copy the prompt and paste it into an AI. Save its answer as a .js file and upload it below.'),
+      field('Your game idea', idea, 'Leave it empty and the AI chooses one.'), h('div', { className: 'row' }, copy), full);
+  };
+
   const editor = old => {
     const g = old || { name: '', slug: '', description: '', card_label: '', category: '', second_category: '', game_url: '', script_path: '', thumbnail_url: null, status: 'draft', is_featured: false, sort_order: 100, seo_title: '', seo_description: '' };
     const I = {
@@ -280,7 +296,7 @@
         h('button', { type: 'button', onclick: () => attempt(() => checkFiles({ category: 'x', thumbnail_url: 'x', game_url: I.game_url.value.trim(), script_path: I.script_path.value.trim() }), 'The page and the script are on the website and match.') }, 'Check files')),
       h('fieldset', {}, h('legend', {}, 'Search engines'), field('SEO title', I.seo_title), counter(I.seo_title, 60), field('SEO description', I.seo_description), counter(I.seo_description, 155)),
       h('div', { className: 'row end' }, save, h('a', { className: 'button', href: '#games' }, 'Cancel'), old && h('button', { type: 'button', className: 'danger', onclick: async () => { if (await remove(old)) { dirty = false; location.hash = '#games'; } } }, 'Delete game')));
-    return [head(old ? 'Edit ' + old.name : 'Add new game', old && old.status === 'published' && old.game_url && h('a', { className: 'button', href: '/' + old.game_url, target: '_blank', rel: 'noopener' }, 'View page')), form];
+    return [head(old ? 'Edit ' + old.name : 'Add new game', old && old.status === 'published' && old.game_url && h('a', { className: 'button', href: '/' + old.game_url, target: '_blank', rel: 'noopener' }, 'View page')), !old && promptBox(), form].filter(Boolean);
   };
 
   const categories = () => {
