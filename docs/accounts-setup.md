@@ -54,3 +54,10 @@ To close a provider completely, turn it off in Supabase as well.
 The dashboard has no sign-up. To let someone in, they first make a player account on the website; an administrator then opens
 **Players** and presses "Make administrator". Do this only for people you trust fully: an administrator can upload game scripts, and those run
 on your website for every visitor. Nobody can remove themselves, so there is always one administrator.
+
+## 5. Profiles
+
+Name, email, phone number and password are required at sign-up. The address is optional and is filled in under **My profile**.
+Someone who joins with Google, LinkedIn or Facebook is asked for the phone number on their profile page. Phone numbers are checked
+for the right length only; nobody gets a text message. Phone and address are in the table `profiles`: each player can read and
+change only their own, and administrators see phone and country under **Players**. They are never kept in the browser.

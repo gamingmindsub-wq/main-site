@@ -10,7 +10,7 @@
   const root = document.currentScript.src.replace(/assets\/js\/catalog\.js.*$/, ''), file = location.pathname.split('/').pop() || 'index.html';
   const STORE = 'gml-catalog', FRESH = 60000; // a list younger than a minute is not asked for again
   const PICTURE = /^(assets\/img\/[a-z0-9-]+\.(jpe?g|png|webp|svg)|https?:\/\/[a-z0-9.:-]+\/storage\/v1\/object\/public\/game-thumbnails\/[a-z0-9-]+\.(jpg|png|webp))$/;
-  const LIST = 'name,card_label,thumbnail_url,category,second_category,game_url,script_path,is_featured,sort_order';
+  const LIST = 'name,card_label,thumbnail_url,category,second_category,game_url,script_path,preview_url,is_featured,sort_order';
 
   const ask = async path => {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 6000);
@@ -25,6 +25,8 @@
   const UPLOADS = C.supabaseUrl + '/storage/v1/object/public/game-scripts/', uploaded = path => path.startsWith(UPLOADS) && /^[a-z0-9-]+\.[0-9a-f]{8}\.js$/.test(path.slice(UPLOADS.length));
   const keyOf = g => g.script_path.split('/').pop().split('.')[0];
   const good = g => g && typeof g.name === 'string' && /^games\/[a-z0-9-]+\.html$/.test(g.game_url) && (/^assets\/js\/games\/[a-z0-9-]+\.js$/.test(g.script_path) || uploaded(g.script_path)) && PICTURE.test(g.thumbnail_url);
+  // Preview clips are kept in the storage of our own project, and managed in the dashboard
+  const CLIPS = C.supabaseUrl + '/storage/v1/object/public/game-previews/', clipOf = g => g.preview_url && g.preview_url.startsWith(CLIPS) && /^[a-z0-9-]+\.[0-9a-f]{8}\.(mp4|webm)$/.test(g.preview_url.slice(CLIPS.length)) ? g.preview_url : 'no';
   const full = path => /^https?:/.test(path) ? path : root + path;
   const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
   const attr = (el, name, value) => { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); };
@@ -44,7 +46,7 @@
       c = document.createElement('a'); c.className = 'card'; c.dataset.slug = key;
       c.innerHTML = '<span class="art"><img alt="" width="400" height="300" loading="lazy"><span class="tag">Play</span></span><b></b><small></small>';
     }
-    if (!old && uploaded(g.script_path)) c.dataset.clip = 'no'; // no preview clip to look for
+    attr(c, 'data-clip', clipOf(g));
     const img = $('.art img', c), pic = full(g.thumbnail_url);
     if (img && img.src !== pic) img.src = pic;
     if (c.href !== root + g.game_url) c.href = root + g.game_url;
@@ -134,6 +136,12 @@
     const img = $('img', poster), pic = full(g.thumbnail_url);
     if (img.src !== pic) img.src = pic;
     attr(poster, 'aria-label', 'Play ' + g.name);
+    const v = $('video.clip'), clip = clipOf(g);
+    if (v) {
+      v.closest('section').hidden = clip === 'no'; put($('h2', v.closest('section')), 'See ' + g.name + ' in action'); attr(v, 'aria-label', 'Short video of ' + g.name + ' being played');
+      if (v.poster !== pic) v.poster = pic;
+      if (clip === 'no') v.removeAttribute('src'); else attr(v, 'src', clip);
+    }
   }
   async function gameText() {
     if (!pageKey || !window.GML_CATALOG.has(pageKey)) return;

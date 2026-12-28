@@ -2,7 +2,7 @@
    decides whether it is allowed (row level security in supabase/migrations). Hiding a button here is never the protection. */
 (() => {
   'use strict';
-  const C = window.GML_CONFIG || {}, app = document.getElementById('app'), BUCKET = 'game-thumbnails', SCRIPTS = 'game-scripts';
+  const C = window.GML_CONFIG || {}, app = document.getElementById('app'), BUCKET = 'game-thumbnails', SCRIPTS = 'game-scripts', CLIPS = 'game-previews';
   const STATUS = { published: 'Published', draft: 'Draft', disabled: 'Disabled' };
 
   // Builds elements. Text always goes in as text, never as HTML.
@@ -17,7 +17,7 @@
     el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
     return el;
   };
-  const ICON = { overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', games: 'M7 7h10a5 5 0 0 1 5 5 5 5 0 0 1-8.500 3.600h-3A5 5 0 1 1 7 7zM7 9.500v5M4.500 12h5M16 11h.01M18.500 13h.01', new: 'M12 4v16M4 12h16', categories: 'M4 5h6l2 3h8v11H4z', featured: 'M12 3l2.700 5.800 6.300.8-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.8z', players: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6.500 7-6.500s7 2.500 7 6.500M16 3.500a4 4 0 0 1 0 7M18 15c2.500.8 4 3 4 6', signin: 'M14 4h6v16h-6M3 12h12M11 8l4 4-4 4', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5', live: 'M4 12l5 5L20 6', draft: 'M5 19l1-4L16 5l3 3L9 18z', off: 'M6 6l12 12M18 6L6 18' };
+  const ICON = { overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', games: 'M7 7h10a5 5 0 0 1 5 5 5 5 0 0 1-8.500 3.600h-3A5 5 0 1 1 7 7zM7 9.500v5M4.500 12h5M16 11h.01M18.500 13h.01', new: 'M12 4v16M4 12h16', categories: 'M4 5h6l2 3h8v11H4z', featured: 'M12 3l2.700 5.800 6.300.8-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.8z', videos: 'M3 5h18v14H3zM10 9.500v5l4.500-2.500z', players: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6.500 7-6.500s7 2.500 7 6.500M16 3.500a4 4 0 0 1 0 7M18 15c2.500.8 4 3 4 6', signin: 'M14 4h6v16h-6M3 12h12M11 8l4 4-4 4', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5', live: 'M4 12l5 5L20 6', draft: 'M5 19l1-4L16 5l3 3L9 18z', off: 'M6 6l12 12M18 6L6 18' };
   const icon = name => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'icon'); p.setAttribute('d', ICON[name]); s.append(p); return s; };
   let toastTimer;
   const toast = (text, bad) => {
@@ -116,6 +116,37 @@
   };
   const dropScript = async path => { if (isUpload(path)) await db.storage.from(SCRIPTS).remove([path.slice(PLACE.length)]).catch(() => {}); };
 
+  // ---------- Preview videos ----------
+
+  const ROOM = C.supabaseUrl + '/storage/v1/object/public/' + CLIPS + '/';
+  const shortHash = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
+  // Checks that the file really is a short video this browser can play
+  async function readClip(file) {
+    if (file.size > 10485760) throw new Error('That video is over 10 MB. A few seconds at a small size is enough.');
+    const b = new Uint8Array(await file.slice(0, 12).arrayBuffer()), mp4 = String.fromCharCode(...b.slice(4, 8)) === 'ftyp', webm = b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3;
+    if (!mp4 && !webm) throw new Error('That is not an MP4 or WebM video.');
+    const v = document.createElement('video'), url = URL.createObjectURL(file);
+    try {
+      await new Promise((ok, no) => { const t = setTimeout(no, 8000); v.onloadedmetadata = () => { clearTimeout(t); ok(); }; v.onerror = no; v.preload = 'metadata'; v.src = url; }).catch(() => { throw new Error('That video cannot be played. Save it as MP4 (H.264) and try again.'); });
+      if (!v.videoWidth) throw new Error('That file has no picture in it.');
+      if (v.duration > 30) throw new Error('That video is longer than 30 seconds. Please make it shorter.');
+    } finally { v.removeAttribute('src'); URL.revokeObjectURL(url); }
+    return { file, end: mp4 ? 'mp4' : 'webm' };
+  }
+  const sendClip = async (key, clip) => {
+    const name = key + '.' + await shortHash(await clip.file.arrayBuffer()) + '.' + clip.end, { error } = await db.storage.from(CLIPS).upload(name, clip.file, { contentType: 'video/' + clip.end, cacheControl: '31536000' });
+    if (error && !/exists|duplicate/i.test(error.message)) throw new Error('The video was not uploaded: ' + fail(error).message);
+    return ROOM + name;
+  };
+  const dropClip = async url => { if (url && url.startsWith(ROOM)) await db.storage.from(CLIPS).remove([url.slice(ROOM.length)]).catch(() => {}); };
+  const setClip = async (g, file) => {
+    const url = file ? await sendClip(keyOf(g.script_path), await readClip(file)) : null;
+    if (url === g.preview_url) return;
+    try { await run(db.from('games').update({ preview_url: url }).eq('id', g.id).select('id')); } catch (e) { await dropClip(url); throw e; }
+    await dropClip(g.preview_url); await load();
+  };
+  const clipView = (g, cls) => h('video', { className: cls, controls: true, muted: true, loop: true, playsInline: true, preload: 'none', poster: src(g.thumbnail_url), src: g.preview_url, 'aria-label': 'Preview of ' + g.name });
+
   // ---------- Pictures ----------
 
   const src = t => !t ? '' : /^https?:/.test(t) ? t : '/' + t;
@@ -160,7 +191,7 @@
   });
   const remove = async g => {
     if (!await ask('Delete ' + g.name + '?', 'This removes the record and any picture uploaded here, and cannot be undone. A script uploaded here is removed too; files in the website project stay. The page will say the game is not available. To hide a game for a while, disable it instead.', 'Delete game')) return false;
-    if (!await attempt(async () => { await run(db.from('games').delete().eq('id', g.id).select('id')); await dropPicture(g.thumbnail_url); await dropScript(g.script_path); await load(); }, g.name + ' was deleted.')) return false;
+    if (!await attempt(async () => { await run(db.from('games').delete().eq('id', g.id).select('id')); await dropPicture(g.thumbnail_url); await dropScript(g.script_path); await dropClip(g.preview_url); await load(); }, g.name + ' was deleted.')) return false;
     return true;
   };
 
@@ -230,7 +261,7 @@
   };
 
   const editor = old => {
-    const g = old || { name: '', slug: '', description: '', card_label: '', category: '', second_category: '', game_url: '', script_path: '', thumbnail_url: null, status: 'draft', is_featured: false, sort_order: 100, seo_title: '', seo_description: '' };
+    const g = old || { name: '', slug: '', description: '', card_label: '', category: '', second_category: '', game_url: '', script_path: '', thumbnail_url: null, preview_url: null, status: 'draft', is_featured: false, sort_order: 100, seo_title: '', seo_description: '' };
     const I = {
       name: h('input', { required: true, maxLength: 80, value: g.name }), slug: h('input', { required: true, maxLength: 80, pattern: '[a-z0-9]+(-[a-z0-9]+)*', title: 'Small letters, numbers and single dashes', value: g.slug }),
       description: h('textarea', { rows: 4, maxLength: 1000, value: g.description }), card_label: h('input', { maxLength: 40, value: g.card_label, placeholder: 'Endless runner' }),
@@ -266,10 +297,17 @@
       else file.value = '';
     } });
     const showPicture = () => { const img = h('img', { className: 'big', alt: 'New picture', src: URL.createObjectURL(blob) }); img.onload = () => URL.revokeObjectURL(img.src); preview.replaceChildren(img); };
+    let clip = null, noClip = false;
+    const film = h('div', { className: 'preview' }), showFilm = () => {
+      const made = clip ? h('video', { className: 'big', controls: true, muted: true, loop: true, playsInline: true, src: URL.createObjectURL(clip.file) }) : g.preview_url && !noClip ? clipView(g, 'big') : h('span', { className: 'big none' }, 'No video');
+      film.replaceChildren(made, ...(clip || (g.preview_url && !noClip)) ? [h('button', { type: 'button', className: 'danger', onclick: () => { clip = null; noClip = true; filmFile.value = ''; dirty = true; showFilm(); } }, 'Remove video')] : []);
+    };
+    const filmFile = h('input', { type: 'file', accept: 'video/mp4,video/webm', onchange: async () => { if (!filmFile.files[0]) return; if (await attempt(async () => { clip = await readClip(filmFile.files[0]); noClip = false; })) showFilm(); else filmFile.value = ''; } });
+    showFilm();
     const save = h('button', { className: 'go' }, old ? 'Save changes' : 'Add game');
     const form = h('form', { className: 'form', oninput: () => { dirty = true; }, onsubmit: async e => {
       e.preventDefault(); save.disabled = true;
-      let sent = null, sentScript = null;
+      let sent = null, sentScript = null, sentClip = null;
       const ok = await attempt(async () => {
         const v = Object.fromEntries(Object.entries(I).map(([k, el]) => [k, k === 'is_featured' ? el.checked : k === 'sort_order' ? +el.value : el.value.trim()]));
         for (const k of ['category', 'second_category', 'game_url', 'script_path']) v[k] = v[k] || null;
@@ -278,9 +316,12 @@
         try {
         if (v.status === 'published') await checkFiles({ ...v, thumbnail_url: blob ? 'new' : g.thumbnail_url });
         if (blob) v.thumbnail_url = sent = await upload(blob);
+        v.preview_url = noClip ? null : g.preview_url;
+        if (clip) { if (!v.script_path) throw new Error('Add the game script first. The video is stored under its name.'); v.preview_url = await sendClip(keyOf(v.script_path), clip); if (v.preview_url !== g.preview_url) sentClip = v.preview_url; }
         try { await run(old ? db.from('games').update(v).eq('id', old.id).select('id') : db.from('games').insert(v).select('id')); }
         catch (err) { if (sent) await dropPicture(sent); throw err; }
-        } catch (err) { if (sentScript) await dropScript(sentScript); throw err; }
+        } catch (err) { if (sentScript) await dropScript(sentScript); if (sentClip) await dropClip(sentClip); throw err; }
+        if (g.preview_url && v.preview_url !== g.preview_url) await dropClip(g.preview_url);
         if (sent) await dropPicture(g.thumbnail_url);
         dirty = false; await load();
       }, I.name.value + ' was saved.');
@@ -291,6 +332,7 @@
       h('fieldset', {}, h('legend', {}, 'Game'), field('Title', I.name), field('Description', I.description, 'The introduction at the top of the game page.'), field('Type of game', I.card_label, 'The small text under the name on the card.'),
         field('Category', I.category), field('Second category', I.second_category, 'Only if the game belongs in two lists.')),
       h('fieldset', {}, h('legend', {}, 'Picture'), preview, field('Upload a picture', file, 'JPG, PNG or WebP. It is cropped to 4:3 and saved at 800 by 600.')),
+      h('fieldset', {}, h('legend', {}, 'Preview video'), film, field('Upload a video', filmFile, 'MP4 or WebM, up to 30 seconds and 10 MB. It plays without sound on the game card and the game page.')),
       h('fieldset', {}, h('legend', {}, 'Publishing'), field('Status', I.status, 'Draft and disabled games are hidden from the website.'), h('label', { className: 'check' }, I.is_featured, ' Feature on the home page'), field('Order', I.sort_order, 'Lower numbers come first. Games with the same number keep the order they have on the website now.')),
       h('fieldset', {}, h('legend', {}, 'Address'), field('Slug', I.slug), field('Game page', I.game_url, 'If the website project has no such file, the shared game page is used.'), field('Game script', I.script_path, 'Filled in by the upload above, or the path of a script in the website project.'),
         h('button', { type: 'button', onclick: () => attempt(() => checkFiles({ category: 'x', thumbnail_url: 'x', game_url: I.game_url.value.trim(), script_path: I.script_path.value.trim() }), 'The page and the script are on the website and match.') }, 'Check files')),
@@ -321,8 +363,25 @@
       h('form', { className: 'filters', onsubmit: e => { e.preventDefault(); const g = games.find(x => x.id === pick.value); if (g) change(g, { is_featured: true }, g.name + ' is now featured.'); } }, field('Add a game', pick), h('button', { className: 'go' }, 'Feature')), table(games.filter(g => g.is_featured))];
   };
 
+  let videoFilter = '';
+  const videos = () => {
+    const box = h('div', { className: 'films' }), count = h('p', { className: 'count', role: 'status' }), q = h('input', { type: 'search', placeholder: 'Name' });
+    const which = h('select', {}, options([['with', 'With a video'], ['without', 'Without a video']], videoFilter, 'All games'));
+    const card = g => {
+      const file = h('input', { type: 'file', className: 'sr', accept: 'video/mp4,video/webm', 'aria-label': (g.preview_url ? 'Replace the video of ' : 'Add a video to ') + g.name, onchange: async () => { if (!file.files[0]) return; el.classList.add('busy'); if (await attempt(() => setClip(g, file.files[0]), 'The video of ' + g.name + ' is saved.')) el.replaceWith(card(games.find(x => x.id === g.id))); else { el.classList.remove('busy'); file.value = ''; } } });
+      const el = h('article', { className: 'film' }, g.preview_url ? clipView(g, 'cover') : h('div', { className: 'cover empty-film' }, thumb(g, 'cover'), h('span', {}, 'No video')), h('a', { href: '#edit/' + g.id }, g.name),
+        h('div', { className: 'row' }, !g.script_path ? h('small', {}, 'Add the game script first') : h('label', { className: 'button' + (g.preview_url ? '' : ' go') }, g.preview_url ? 'Replace' : 'Add video', file), g.preview_url && h('button', { type: 'button', className: 'danger', 'aria-label': 'Remove the video of ' + g.name, onclick: async () => {
+          if (await ask('Remove the video of ' + g.name + '?', 'The video file is deleted from storage. The game itself stays.', 'Remove video') && await attempt(() => setClip(g, null), 'The video of ' + g.name + ' was removed.')) el.replaceWith(card(games.find(x => x.id === g.id)));
+        } }, 'Remove')));
+      return el;
+    };
+    const show = () => { videoFilter = which.value; const w = q.value.trim().toLowerCase(), list = games.filter(g => (!w || g.name.toLowerCase().includes(w)) && (!which.value || (which.value === 'with') === !!g.preview_url)); count.textContent = list.length + (list.length === 1 ? ' game' : ' games'); box.replaceChildren(...list.length ? list.map(card) : [h('p', { className: 'empty' }, 'No games here.')]); };
+    q.addEventListener('input', show); which.addEventListener('change', show); show();
+    return [head('Preview videos'), h('p', {}, 'These play without sound on the game cards and pages. They are stored in Supabase, in "' + CLIPS + '".'), h('div', { className: 'filters' }, field('Search', q), field('Show', which)), count, box];
+  };
+
   const players = () => {
-    const box = h('div', {}, h('p', { className: 'empty' }, 'Loading')), q = h('input', { type: 'search', placeholder: 'Name or email' }), WAY = { email: 'Email', google: 'Google', linkedin_oidc: 'LinkedIn', facebook: 'Facebook' };
+    const box = h('div', {}, h('p', { className: 'empty' }, 'Loading')), q = h('input', { type: 'search', placeholder: 'Name, email or phone' }), WAY = { email: 'Email', google: 'Google', linkedin_oidc: 'LinkedIn', facebook: 'Facebook' };
     const show = async () => {
       const { data, error } = await db.rpc('admin_players', { search: q.value.trim() });
       if (error) return toast(fail(error).message, true);
@@ -331,9 +390,9 @@
         if (await attempt(() => run(p.is_admin ? db.from('admin_users').delete().eq('user_id', p.id).select('user_id') : db.from('admin_users').insert({ user_id: p.id }).select('user_id')), p.is_admin ? 'They are no longer an administrator.' : 'They are an administrator now.')) show();
       };
       const total = data.length ? +data[0].total : 0;
-      box.replaceChildren(h('p', { className: 'count', role: 'status' }, total + (total === 1 ? ' player' : ' players') + (total > data.length ? ', showing the newest ' + data.length : '')), data.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Player', 'Joined with', 'Joined', 'Last login', 'Games', 'Dashboard'].map(t => h('th', { scope: 'col' }, t)))),
+      box.replaceChildren(h('p', { className: 'count', role: 'status' }, total + (total === 1 ? ' player' : ' players') + (total > data.length ? ', showing the newest ' + data.length : '')), data.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Player', 'Phone', 'Joined with', 'Joined', 'Last login', 'Games', 'Dashboard'].map(t => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, data.map(p => h('tr', {}, h('td', { className: 'game' }, h('span', { className: 'face' }, (p.name || p.email || '?')[0].toUpperCase()), h('div', {}, h('b', {}, p.name || 'No name'), h('small', {}, p.email))),
-          h('td', { 'data-label': 'Joined with' }, WAY[p.provider] || p.provider, !p.confirmed && h('small', {}, 'email not confirmed')), h('td', { 'data-label': 'Joined' }, when(p.created_at)), h('td', { 'data-label': 'Last login' }, when(p.last_sign_in_at)), h('td', { 'data-label': 'Games' }, String(p.games)),
+          h('td', { 'data-label': 'Phone' }, p.phone || 'Not given', p.country && h('small', {}, p.country)), h('td', { 'data-label': 'Joined with' }, WAY[p.provider] || p.provider, !p.confirmed && h('small', {}, 'email not confirmed')), h('td', { 'data-label': 'Joined' }, when(p.created_at)), h('td', { 'data-label': 'Last login' }, when(p.last_sign_in_at)), h('td', { 'data-label': 'Games' }, String(p.games)),
           h('td', { className: 'acts' }, p.id === userId ? h('span', { className: 'pill published' }, 'You') : h('button', { type: 'button', className: p.is_admin ? 'danger' : '', onclick: () => role(p) }, p.is_admin ? 'Remove administrator' : 'Make administrator')))))) : h('p', { className: 'empty' }, 'Nobody here yet.'));
     };
     let t; q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(show, 300); }); show();
@@ -369,14 +428,14 @@
 
   // ---------- Frame, address and sign-in ----------
 
-  const MENU = [['overview', 'Overview', overview], ['games', 'All Games', listing], ['new', 'Add New Game', () => editor()], ['categories', 'Categories', categories], ['featured', 'Featured Games', featured], ['players', 'Players', players], ['signin', 'Sign-in Options', signin], ['settings', 'Settings', settings]];
+  const MENU = [['overview', 'Overview', overview], ['games', 'All Games', listing], ['new', 'Add New Game', () => editor()], ['categories', 'Categories', categories], ['featured', 'Featured Games', featured], ['videos', 'Preview Videos', videos], ['players', 'Players', players], ['signin', 'Sign-in Options', signin], ['settings', 'Settings', settings]];
   let shown = '', signedIn = false;
   function draw(focus) {
     if (!signedIn) return;
     const [page, id] = (location.hash.slice(1) || 'overview').split('/'), g = page === 'edit' && games.find(x => x.id === id), item = MENU.find(m => m[0] === page) || MENU[g ? 1 : 0];
     const y = scrollY; dirty = false; shown = location.hash;
     app.replaceChildren(h('div', { className: 'frame' },
-      h('aside', {}, h('a', { className: 'logo', href: '#overview' }, h('img', { src: '/assets/img/logo.png', alt: 'Gaming Mind Labs', width: 1015, height: 270 })), h('nav', { 'aria-label': 'Game manager' }, MENU.map(m => h('a', { href: '#' + m[0], 'aria-current': m === item ? 'page' : null }, icon(m[0]), m[1]))),
+      h('aside', {}, h('button', { type: 'button', className: 'menu', 'aria-expanded': 'false', onclick: e => { const a = e.currentTarget.parentElement, open = a.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(open)); } }, h('span', {}, item ? item[1] : 'Menu'), h('i', {})), h('a', { className: 'logo', href: '#overview' }, h('img', { src: '/assets/img/logo.png', alt: 'Gaming Mind Labs', width: 1015, height: 270 })), h('nav', { 'aria-label': 'Game manager', onclick: e => { const a = e.currentTarget.parentElement; if (e.target.closest('a')) { a.classList.remove('open'); a.querySelector('.menu').setAttribute('aria-expanded', 'false'); } } }, MENU.map(m => h('a', { href: '#' + m[0], 'aria-current': m === item ? 'page' : null }, icon(m[0]), m[1]))),
         h('div', { className: 'foot' }, h('a', { href: '/', target: '_blank', rel: 'noopener' }, 'Open website'), h('button', { type: 'button', onclick: () => db.auth.signOut({ scope: 'local' }) }, 'Sign out'))),
       h('main', {}, g ? editor(g) : item[2]())));
     if (focus) { scrollTo(0, 0); app.querySelector('h1').focus({ preventScroll: true }); } else scrollTo(0, y);

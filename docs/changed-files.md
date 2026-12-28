@@ -47,6 +47,12 @@ The `games` table has two fields beyond your list: `card_label` (the small text 
 Also changed: `engine.js` and `kit.js` (scores and progress go through one place), `site.js`, `catalog.js`, `analytics.js`, the
 dashboard, and the texts about saving on the about, support, privacy, terms, home, simulation and kids' pages.
 
+## Profiles and preview videos (29 December 2026)
+
+New: `assets/js/countries.js`, `supabase/migrations/20261229000000_profiles_and_previews.sql`. The videos moved from `assets/preview` to
+the Supabase bucket `game-previews`; game pages get the address of their clip from the database. `/games` and other addresses
+without `.html` now lead to the right page.
+
 ## New look (29 December 2026)
 
 Every page has a new footer and a shorter header menu, set in the HTML. The dark look is in `assets/css/style.css`; the colors

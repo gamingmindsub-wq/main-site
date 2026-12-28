@@ -38,7 +38,6 @@ const games = [...list.matchAll(/<a class="card"([^>]*)>(.*?)<\/a>/gs)].map(([, 
   if (pick(page, /<h1>(.*?)<\/h1>/s) !== g.name) problems.push(slug + ': name on the page and on the card differ');
   if (!page.includes('data-play="' + slug + '"')) problems.push(slug + ': page has no Play button for this game');
   if (!read(g.script).includes("GML.register('" + slug + "'")) problems.push(slug + ': script does not register this game');
-  if (!here('assets/preview/' + slug + '.mp4')) problems.push(slug + ': no preview clip');
   for (const k of ['name', 'description', 'seoTitle', 'seoText', 'label']) if (!g[k]) problems.push(slug + ': no ' + k);
   return g;
 });

@@ -42,3 +42,12 @@ After setup, check these by hand: sign in, unpublish a game and look at the site
 cd tests; npm install
 npm test
 ```
+
+## Added 29 December 2026
+
+| Area | What was checked |
+| --- | --- |
+| Profiles | Sign-up with phone number, wrong numbers refused, saving and changing the profile, new password, menu, other players' profiles closed |
+| Preview videos | Add, replace and remove in the dashboard, hover on a computer, automatic on a phone. All 114 files in storage are identical to the originals |
+| Dashboard on a phone | All nine screens at 375 px: no sideways scrolling, every control at least 44 px high |
+| Games on other devices | `DEVICE=phone`, `small`, `wide`, `tablet` and `ENGINE=webkit` (Safari) or `firefox` for `tests/games.test.mjs`: the game fits the screen, takes touches, survives turning the phone, pauses and closes |

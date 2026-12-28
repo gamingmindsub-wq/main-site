@@ -9,7 +9,7 @@ adjusts itself. The game manager is at `/admin/` on the same website, so there i
 2. Open **SQL Editor**, paste all of `supabase/migrations/20261228000000_games_cms.sql` and press Run.
 3. Do the same with `supabase/seed.sql`. This adds the 114 games and 10 categories.
    To check: `select count(*) from games;` should say 114.
-4. Run `supabase/migrations/20261228100000_players_and_uploads.sql` as well (player accounts and uploads).
+4. Run the other files in `supabase/migrations` as well, in the order of their names.
 5. Open **Authentication > Users > Add user**, and create your own login with a long password.
 6. Back in **SQL Editor**, make that login an administrator (use your own address):
 
@@ -60,6 +60,15 @@ when it uses the internet, browser storage, other files or web addresses. To sav
 
 A game can still be added to the website project instead: `assets/js/games/my-game.js` plus a page `games/my-game.html`. That
 gives it its own guide texts, search data and preview clip, which is better for Google. Add such a page to `sitemap.xml`.
+
+## 5. Preview videos
+
+The short clips on game cards and game pages are stored in Supabase, in the bucket `game-previews`. Manage them under
+**Preview Videos**: play, add, replace or remove. The same can be done while editing a game. MP4 (H.264) works on every device;
+keep clips to a few seconds and under 1 MB if you can, because every visitor downloads them. Removing a video deletes the file.
+
+On a computer a clip plays when you point at a card. On a phone or tablet the cards in view play one after the other once
+scrolling stops. Data saver, a very slow connection and "reduce motion" switch this off.
 
 ## Good to know
 

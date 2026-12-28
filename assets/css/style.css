@@ -75,7 +75,7 @@ a:hover > .arrow { translate: 5px 0; }
 .nav .drop a { gap: 14px; padding: 9px 10px; font: 500 16px/1.25 var(--body); text-transform: none; white-space: normal; }
 .nav .drop a:hover, .nav .drop a[aria-current] { background: var(--soft); box-shadow: none; }
 .drop svg { flex: none; width: 38px; height: 38px; padding: 7px; background: var(--h); }
-.nav .me, .nav .solid { margin-left: auto; gap: 10px; font: 550 17px/1 var(--body); text-transform: none; }
+.nav a.me, .nav .solid { margin-left: auto; gap: 10px; font: 550 17px/1 var(--body); text-transform: none; }
 .nav .me + .solid { margin-left: 0; }
 .nav .ic { width: 20px; height: 20px; }
 .nav .solid { padding-inline: 22px; background: #000; color: #fff; border-radius: 0 0 14px 0; }
@@ -313,9 +313,10 @@ html:has(.popup[open]) { overflow: hidden; }
 .bttt { background: #ff4d86; }
 .bttt .note { color: var(--ink); }
 .bttt .grid { grid-template-columns: repeat(3, 1fr); }
-.bttt button { aspect-ratio: 1; padding: 18%; border: 0; border-radius: calc(var(--u) * 5); background: #fff; cursor: pointer; box-shadow: 0 calc(var(--u) * 1.6) 0 #b81f55; }
+/* The mark lies on top of its square, because Safari would stretch the square to make room for it */
+.bttt button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: calc(var(--u) * 5); background: #fff; cursor: pointer; box-shadow: 0 calc(var(--u) * 1.6) 0 #b81f55; }
 .bttt button.win { background: var(--yellow); }
-.bttt svg { width: 100%; height: 100%; fill: none; stroke-width: 20; stroke-linecap: round; animation: pop .16s; }
+.bttt svg { position: absolute; left: 18%; top: 18%; width: 64%; height: 64%; fill: none; stroke-width: 20; stroke-linecap: round; animation: pop .16s; }
 .board button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @container (min-aspect-ratio: 1 / 1) {
   .bmem { --u: min(.5cqw, 1.1cqh); }
@@ -482,22 +483,49 @@ html:has(.popup[open]) { overflow: hidden; }
 .guest button { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 9px; background: #1b122f; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
 .guest button + button { background: none; color: #1b122f; text-decoration: underline; padding-inline: 6px; }
 .guest .guest-x { width: 36px; font-size: 22px; line-height: 1; text-decoration: none; }
+/* A phone held sideways has little height: the message steps aside while the game runs */
+@media (max-height: 520px) { .arcade:has(.stage.on) .guest { display: none; } }
 @media (max-width: 760px), (max-height: 520px) { .guest { margin: 0; border-radius: 0; font-size: 14px; } .guest span { flex-basis: 120px; } .guest button:nth-of-type(2) { display: none; } }
 @media (max-width: 860px) { .auth-split { grid-template-columns: minmax(0, 1fr); border-radius: 22px; } .auth-side { min-height: 250px; } .auth-words ul { display: none; } .auth-words { padding: 22px 24px; } #auth { min-height: 480px; } }
-.mine { padding: clamp(24px, 4vw, 48px); border-radius: 28px; background: var(--card); box-shadow: 0 0 0 1px #43366b, 0 40px 90px rgb(0 0 0 / .4); }
-.mine .head { align-items: center; }
-.who { display: flex; align-items: center; gap: 20px; }
-.face { flex: none; display: grid; place-items: center; width: 78px; height: 78px; border-radius: 24px; background: var(--yellow); color: #1b122f; font: 400 42px/1 var(--game); }
-.mine h1 { font-size: clamp(30px, 3.800vw, 48px); overflow-wrap: anywhere; }
-.mine .head p { margin: 6px 0 0; overflow-wrap: anywhere; }
-.mine > h2 { margin: 40px 0 18px; font-size: 26px; }
-.mine-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 44px; align-items: start; }
-.mine-forms form { padding: 26px; border-radius: 18px; background: #2b2049; }
-.mine-forms h2 { font-size: 23px; }
-.auth-form .btn { justify-self: start; }
+.mine { display: grid; grid-template-columns: 290px minmax(0, 1fr); overflow: hidden; border-radius: 28px; background: var(--card); box-shadow: 0 0 0 1px #43366b, 0 40px 90px rgb(0 0 0 / .4); }
+.mine aside { padding: 30px 20px; background: #171029; }
+.who { padding: 0 10px 24px; }
+.face { display: grid; place-items: center; width: 78px; height: 78px; margin-bottom: 16px; border-radius: 24px; background: var(--yellow); color: #1b122f; font: 400 42px/1 var(--game); }
+.who h1 { font-size: 27px; overflow-wrap: anywhere; }
+.who p { margin: 6px 0 0; font-size: 15px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.mine nav { display: grid; gap: 4px; }
+.mine nav a, .mine nav button { display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 12px; background: none; color: var(--ink-soft); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.mine nav a:hover, .mine nav button:hover { background: #2b2049; color: #fff; }
+.mine nav a[aria-current] { background: var(--yellow); color: #1b122f; }
+.mine-body { padding: clamp(24px, 3.500vw, 46px); min-height: 520px; }
+.mine-body > h2 { margin-bottom: 20px; font-size: 32px; }
+.mine-body .cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.auth-form fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 14px; padding: 0; border: 0; }
+.auth-form legend { margin-bottom: 14px; padding: 0; font: 400 21px/1.2 var(--game); }
+.auth-form legend small { font: 400 15px/1 var(--body); }
+.auth-form .wide { grid-column: 1 / -1; }
+.auth-form select, .auth select { width: 100%; min-height: 54px; padding: 10px 14px; border: 2px solid #4a3d72; border-radius: 13px; background: #150e27; color: inherit; font-weight: 400; }
+.auth-form select:focus, .auth select:focus { border-color: var(--yellow); outline: none; }
+.auth-form .box input { padding-left: 48px; } .auth-form .box:has(.eye) input { padding-right: 76px; }
+.narrow { max-width: 460px; }
+.group { display: grid; gap: 7px; font-weight: 600; }
+.tel { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
+.auth .tel label, .auth-form .tel label { display: block; }
+/* The box shows only the code; the list behind it shows the country names */
+.tel-code { position: relative; }
+.tel-code select { color: transparent; } .tel-code option { color: var(--ink); background: #150e27; }
+.dial { position: absolute; left: 16px; top: 0; z-index: 1; line-height: 54px; font-weight: 550; pointer-events: none; }
+.todo { max-width: none; padding: 14px 18px; border-radius: 12px; background: #4a3a10; color: #ffe08a; font-weight: 550; }
 .btn.danger { background: none; color: #ff8fa3; box-shadow: inset 0 0 0 2px #8f2f48; }
 .btn.danger:hover { background: #b3122f; color: #fff; }
-@media (max-width: 860px) { .mine-forms { grid-template-columns: minmax(0, 1fr); } }
+.nav .mini { grid-template-columns: 1fr; left: auto; right: 0; width: 250px; }
+.nav .mini a, .nav .mini button { display: flex; align-items: center; gap: 13px; min-height: 46px; padding: 9px 12px; border: 0; background: none; font: 550 16px/1.2 var(--body); text-transform: none; text-align: left; cursor: pointer; }
+.nav .mini button:hover { background: var(--soft); }
+.nav .mini .ic { width: 20px; height: 20px; padding: 0; background: none; }
+.nav details.me { margin-left: auto; } .nav details.me summary { gap: 10px; font: 550 17px/1 var(--body); text-transform: none; }
+@media (max-width: 1180px) { .nav details.me { margin: 0; } .nav .mini { width: auto; } }
+@media (max-width: 900px) { .mine { grid-template-columns: minmax(0, 1fr); border-radius: 22px; } .mine aside { padding: 22px 16px 14px; } .who { display: flex; align-items: center; gap: 16px; padding: 0 4px 16px; } .face { flex: none; width: 60px; height: 60px; margin: 0; border-radius: 18px; font-size: 32px; } .mine nav { grid-template-columns: 1fr 1fr; } .mine nav a, .mine nav button { padding: 8px 10px; font-size: 15px; } .mine-body { min-height: 0; } }
+@media (max-width: 560px) { .auth-form fieldset { grid-template-columns: minmax(0, 1fr); } }
 
 /* Last thing on the home page */
 .banner { display: grid; grid-template-columns: 1fr 1fr; align-items: center; overflow: hidden; border-radius: 28px; background: linear-gradient(115deg, #ff2e4d, #8a2be2 85%); }

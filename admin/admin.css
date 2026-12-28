@@ -182,3 +182,50 @@ dialog { border-radius: var(--round); } #toast { border-radius: 10px; }
 .prompt h2, .prompt p { margin: 0; }
 .prompt summary { width: fit-content; font-weight: 600; cursor: pointer; }
 .prompt-text { margin-top: 12px; font: 14px/1.5 ui-monospace, Consolas, monospace; }
+/* ---------- Preview videos ---------- */
+.sr { position: absolute; width: 1px; min-height: 0; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.films { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.film { display: grid; gap: 10px; align-content: start; padding: 12px; border-radius: var(--round); background: #fff; box-shadow: var(--lift); }
+.film.busy { opacity: .5; pointer-events: none; }
+.film > a { font-weight: 600; }
+.film .cover { margin: 0; background: #1b122f; }
+.film .button { position: relative; }
+.film .button:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+.empty-film { position: relative; } .empty-film img { filter: grayscale(1); opacity: .35; }
+.empty-film span:last-child { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 600; }
+.preview { display: grid; gap: 10px; justify-items: start; }
+
+/* ---------- Phones and small tablets: one menu button at the top, everything in one column, bigger buttons ---------- */
+.menu { display: none; }
+@media (max-width: 800px) {
+  aside { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; height: auto; padding: 8px 12px; }
+  aside .logo { order: 1; width: 128px; margin: 0; padding: 7px 9px; border-radius: 10px; }
+  aside .menu { order: 2; justify-self: end; display: flex; gap: 12px; min-height: 46px; padding: 6px 16px; border: 0; border-radius: 11px; background: #35285a; color: #fff; font-weight: 600; }
+  .menu i { width: 10px; height: 10px; margin-top: -5px; border: solid currentColor; border-width: 0 2.500px 2.500px 0; rotate: 45deg; }
+  aside.open .menu i { margin-top: 5px; rotate: 225deg; }
+  aside nav, aside .foot { order: 3; grid-column: 1 / -1; display: none; }
+  aside.open { max-height: 100dvh; overflow-y: auto; }
+  aside.open nav { display: grid; gap: 2px; padding: 12px 0 4px; }
+  aside.open .foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 6px 6px; }
+  nav a { min-height: 48px; }
+  .frame > main { padding: 20px 14px 40px; }
+  .head { margin-bottom: 18px; } .head h1 { font-size: 27px; } .head .button { flex: 1; justify-content: center; }
+  button, .button { min-height: 46px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .acts button, .acts .button { justify-content: center; min-height: 46px; margin: 0; font-size: 15px; }
+  td .star { width: 46px; min-height: 46px; height: 46px; margin: -8px 0 -8px -10px; justify-content: center; }
+  .filters .field { flex: 1 1 100%; max-width: none; } .filters > button { width: 100%; justify-content: center; }
+  input, select, textarea { min-height: 48px; font-size: 16px; }
+  .tile { padding: 16px; } .tile b { font-size: 36px; } .tile.people { grid-column: 1 / -1; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  fieldset, .panel, .cat { padding: 16px; }
+  .cat { grid-template-columns: minmax(0, 1fr); } .cat .row button { flex: 1; justify-content: center; }
+  .end { z-index: 2; margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--rule); } .end > * { flex: 1 1 auto; justify-content: center; }
+  .films { grid-template-columns: 1fr 1fr; gap: 10px; } .film { padding: 9px; } .film .row > * { flex: 1; justify-content: center; padding-inline: 8px; }
+  .big, .trial { width: 100%; } .trial { height: min(520px, 70vh); }
+  .switch { min-height: 32px; } .switches { padding: 4px 16px; }
+  dt { width: 100%; } dialog .row button { flex: 1; justify-content: center; }
+  #toast { left: 12px; right: 12px; bottom: 76px; max-width: none; }
+  .gate { margin: 28px auto; }
+}
+@media (max-width: 400px) { .films { grid-template-columns: minmax(0, 1fr); } }

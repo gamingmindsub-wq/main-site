@@ -23,6 +23,7 @@ export async function database() {
   await db.exec(sql('migrations/20261228000000_games_cms.sql'));
   await db.exec(sql('seed.sql'));
   await db.exec(sql('migrations/20261228100000_players_and_uploads.sql'));
+  await db.exec(sql('migrations/20261229000000_profiles_and_previews.sql'));
   await db.query('insert into auth.users (id, email) values ($1, $2), ($3, $4)', [ADMIN, 'admin@example.test', OTHER, 'other@example.test']);
   await db.query('insert into public.admin_users (user_id) values ($1)', [ADMIN]);
   // Runs one statement as a visitor (uid null) or a signed-in account

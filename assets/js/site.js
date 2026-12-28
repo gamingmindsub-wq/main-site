@@ -60,7 +60,8 @@
   });
 
   // Pointing at a game (or tabbing to it) plays a short silent clip of it. The clip loads only then.
-  // Phones have no pointer to hover with, so they keep the still picture and save their data.
+  // Phones have no pointer, so there the clips of the cards in view play one after the other, once scrolling stops.
+  // The address of the clip comes from the game database (catalog.js). Data saver and reduced motion switch this off.
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), saving = navigator.connection && navigator.connection.saveData;
   if (!saving) {
     let on = null, wait = 0;
@@ -70,17 +71,17 @@
       const v = card && $('video', card);
       if (v) { v.remove(); v.pause(); v.removeAttribute('src'); v.load(); }
     };
-    const show = card => {
+    const show = (card, ended) => {
       if (card === on) return;
       stop();
-      if (!card || calm.matches || card.dataset.clip === 'no') return;
+      if (!card || calm.matches || !card.dataset.clip || card.dataset.clip === 'no') return;
       on = card;
       wait = setTimeout(() => {
         const v = document.createElement('video');
-        v.muted = v.loop = v.playsInline = true; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true');
+        v.muted = v.playsInline = true; v.loop = !ended; v.setAttribute('playsinline', ''); if (ended) v.addEventListener('ended', ended); v.tabIndex = -1; v.setAttribute('aria-hidden', 'true');
         v.addEventListener('playing', () => v.classList.add('on'), { once: true });
-        v.addEventListener('error', () => v.remove());
-        v.src = root + 'assets/preview/' + card.dataset.slug + '.mp4';
+        v.addEventListener('error', () => { v.remove(); if (ended && on === card) ended(); });
+        v.src = card.dataset.clip;
         $('.art img', card).after(v);
         const p = v.play(); if (p) p.catch(() => {});
       }, 150);
@@ -92,6 +93,25 @@
     document.addEventListener('focusout', stop);
     document.addEventListener('click', stop);
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+    if (matchMedia('(hover: none)').matches) {
+      const slow = () => navigator.connection && /2g/.test(navigator.connection.effectiveType || '');
+      const seen = new Set(); let rest = 0;
+      const pick = () => {
+        if (document.hidden || slow() || $('dialog[open]')) return stop();
+        const inView = $$('.card[data-clip]:not([data-clip="no"])').map(c => { const r = $('.art', c).getBoundingClientRect(); return { c, r, far: Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2) }; })
+          .filter(({ r }) => r.width && r.top > 40 && r.bottom < innerHeight && r.left > -r.width * .1 && r.right < innerWidth + r.width * .1).sort((a, b) => a.far - b.far);
+        if (!inView.length) return stop();
+        let next = inView.find(x => !seen.has(x.c));
+        if (!next) { seen.clear(); next = inView[0]; }
+        seen.add(next.c); if (on === next.c) stop();
+        show(next.c, pick);
+      };
+      const later = () => { clearTimeout(rest); rest = setTimeout(() => { seen.clear(); pick(); }, 250); };
+      addEventListener('scroll', later, { passive: true, capture: true });
+      addEventListener('resize', later);
+      for (const t of ['gml-catalog', 'visibilitychange']) document.addEventListener(t, later);
+      document.addEventListener('gml-game', e => { if (e.detail.type === 'exit') later(); });
+    }
   }
 
   // Games page: search box and category buttons. games.html#puzzle opens with that filter on.
@@ -151,7 +171,7 @@
   });
 
   // Published games from the database, player accounts, and visitor numbers. They do nothing until config.js is filled in.
-  for (const name of ['config', 'catalog', 'account', 'analytics']) {
+  for (const name of ['config', 'catalog', 'countries', 'account', 'analytics']) {
     const s = document.createElement('script');
     s.src = root + 'assets/js/' + name + '.js'; s.async = false; // keeps them in this order
     document.head.append(s);

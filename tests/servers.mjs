@@ -16,8 +16,8 @@ export const PEOPLE = { 'admin@example.test': ADMIN, 'other@example.test': OTHER
 export async function supabaseStandIn() {
   const { db, as } = await database(), files = new Map(), state = { down: false, hits: 0, google: false }, people = { ...PEOPLE }, passwords = {}, names = {};
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const session = email => { const id = people[email], exp = Math.floor(Date.now() / 1000) + 3600; return { access_token: [b64({ alg: 'HS256', typ: 'JWT' }), b64({ sub: id, exp, role: 'authenticated' }), 'c2ln'].join('.'), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user: { id, email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: { display_name: names[email] }, created_at: '' } }; };
-  const ident = s => { if (!/^[a-z_]+$/.test(s)) throw new Error('bad name ' + s); return s; };
+  const session = email => { const id = people[email], exp = Math.floor(Date.now() / 1000) + 3600; return { access_token: [b64({ alg: 'HS256', typ: 'JWT' }), b64({ sub: id, exp, role: 'authenticated' }), 'c2ln'].join('.'), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: email, user: { id, email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: { display_name: names[email] }, created_at: '' } }; };
+  const ident = s => { if (!/^[a-z_][a-z_0-9]*$/.test(s)) throw new Error('bad name ' + s); return s; };
   const server = await listen(async (q, r) => {
     const u = new URL(q.url, API), chunks = []; for await (const c of q) chunks.push(c);
     const body = Buffer.concat(chunks), done = (code, v, type = 'application/json') => { r.writeHead(code, { 'content-type': type, 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, x-client-info, prefer, accept-profile, content-profile, x-upsert, cache-control, x-supabase-api-version', 'access-control-allow-methods': '*, PATCH, PUT, DELETE' }); r.end(type === 'application/json' ? JSON.stringify(v) : v); };
@@ -26,7 +26,7 @@ export async function supabaseStandIn() {
     if (state.down) return done(503, { message: 'down' });
     let uid = null; try { uid = JSON.parse(Buffer.from((q.headers.authorization || '').split('.')[1], 'base64url')).sub; } catch (e) { /* visitor */ }
     try {
-      if (u.pathname === '/auth/v1/token') { const { email, password } = JSON.parse(body); return people[email] && password === (passwords[email] || PASSWORD) ? done(200, session(email)) : done(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); }
+      if (u.pathname === '/auth/v1/token') { const { email, password, refresh_token } = JSON.parse(body); if (refresh_token) return done(200, session(refresh_token)); return people[email] && password === (passwords[email] || PASSWORD) ? done(200, session(email)) : done(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); }
       if (u.pathname === '/auth/v1/settings') return done(200, { external: { email: true, google: state.google, linkedin_oidc: false, facebook: false }, disable_signup: false, mailer_autoconfirm: true });
       if (u.pathname === '/auth/v1/signup') { const { email, password, data } = JSON.parse(body); const { rows } = await db.query('insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id', [email, JSON.stringify(data || {})]); people[email] = rows[0].id; passwords[email] = password; names[email] = data && data.display_name; return done(200, session(email)); }
       if (u.pathname === '/auth/v1/user') { const email = Object.keys(people).find(k => people[k] === uid), b = JSON.parse(body.toString() || '{}'); if (b.data) names[email] = b.data.display_name; if (b.password) passwords[email] = b.password; return done(200, session(email).user); }
@@ -36,6 +36,10 @@ export async function supabaseStandIn() {
       if (js && js[1]) return files.has(js[2]) ? done(200, files.get(js[2]), 'text/javascript') : done(404, {});
       if (js && q.method === 'POST') { await as(uid, "insert into storage.objects (bucket_id, name) values ('game-scripts', $1)", [js[2]]); const t = body.toString(), at = t.indexOf('/*TEST GAME'), end = t.indexOf('/*END*/'); files.set(js[2], Buffer.from(t.slice(at, end))); return done(200, { Key: js[2], Id: js[2], path: js[2] }); }
       if (js) { for (const p of JSON.parse(body).prefixes) if ((await as(uid, "delete from storage.objects where bucket_id = 'game-scripts' and name = $1", [p])).affectedRows) files.delete(p); return done(200, []); }
+      const film = u.pathname.match(/^\/storage\/v1\/object\/(public\/)?game-previews(?:\/([^/]+))?$/);
+      if (film && film[1]) return files.has(film[2]) ? done(200, files.get(film[2]), 'video/mp4') : done(404, {});
+      if (film && q.method === 'POST') { await as(uid, "insert into storage.objects (bucket_id, name) values ('game-previews', $1)", [film[2]]); files.set(film[2], body.subarray(body.indexOf('ftyp') - 4)); return done(200, { Key: film[2], Id: film[2], path: film[2] }); }
+      if (film) { for (const p of JSON.parse(body).prefixes) if ((await as(uid, "delete from storage.objects where bucket_id = 'game-previews' and name = $1", [p])).affectedRows) files.delete(p); return done(200, []); }
       const pub = '/storage/v1/object/public/game-thumbnails/';
       if (u.pathname.startsWith(pub)) { const f = files.get(u.pathname.slice(pub.length)); return f ? done(200, f, 'image/jpeg') : done(404, {}); }
       if (u.pathname.startsWith('/storage/v1/object/game-thumbnails')) {
@@ -51,7 +55,7 @@ export async function supabaseStandIn() {
       if (q.method === 'DELETE') { if (!where) throw new Error('no filter'); sql = 'delete from public.' + table + W + ret; }
       if (q.method === 'PATCH') { if (!where) throw new Error('no filter'); const v = JSON.parse(body); sql = 'update public.' + table + ' set ' + Object.keys(v).map(k => { args.push(v[k]); return ident(k) + ' = $' + args.length; }).join(', ') + W + ret; }
       if (q.method === 'POST' && P.get('on_conflict')) {
-        for (const v of JSON.parse(body)) { const k = Object.keys(v); await as(uid, 'insert into public.' + table + ' (' + k.map(ident).join(', ') + ') values (' + k.map((_, i) => '$' + (i + 1)).join(', ') + ') on conflict (' + P.get('on_conflict').split(',').map(ident).join(', ') + ') do update set ' + k.map(x => x + ' = excluded.' + x).join(', '), k.map(x => typeof v[x] === 'object' ? JSON.stringify(v[x]) : v[x])); }
+        for (const v of [].concat(JSON.parse(body))) { const k = Object.keys(v); await as(uid, 'insert into public.' + table + ' (' + k.map(ident).join(', ') + ') values (' + k.map((_, i) => '$' + (i + 1)).join(', ') + ') on conflict (' + P.get('on_conflict').split(',').map(ident).join(', ') + ') do update set ' + k.map(x => x + ' = excluded.' + x).join(', '), k.map(x => v[x] && typeof v[x] === 'object' ? JSON.stringify(v[x]) : v[x])); }
         return done(201, []);
       }
       if (q.method === 'POST') { const v = JSON.parse(body), k = Object.keys(v); sql = 'insert into public.' + table + ' (' + k.map(ident).join(', ') + ') values (' + k.map(x => { args.push(v[x]); return '$' + args.length; }).join(', ') + ')' + ret; }
