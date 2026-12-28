@@ -121,13 +121,13 @@ test('analytics: each game event is sent once, in order, with its facts', async 
   await p.evaluate(() => { window.gtag = () => { throw new Error('tag broke'); }; }); await p.click('.card[data-slug=wing-it]'); await p.waitForSelector('.stage.on', { timeout: 5000 }); await p.context().close();
 });
 
-const signIn = async (p, email, pass = PASSWORD) => { await p.fill('input[type=email]', email); await p.fill('input[type=password]', pass); await p.click('.gate button'); };
+const signIn = async (p, email, pass = PASSWORD) => { await p.fill('input[type=email]', email); await p.fill('input[type=password]', pass); await p.click('.gate .go'); };
 test('admin: sign-in is needed, and only administrators get in', async () => {
   const p = await open('/admin/'); await p.waitForSelector('.gate form');
   await signIn(p, 'admin@example.test', 'wrong'); await p.waitForFunction(() => /do not match/.test(document.querySelector('.error').textContent));
   await signIn(p, 'other@example.test'); await p.waitForFunction(() => /not an administrator/.test(document.querySelector('.error').textContent)); assert.equal(await p.$('.frame'), null);
   await shot(p, 'admin-login'); await signIn(p, 'admin@example.test'); await p.waitForSelector('.tiles'); assert.deepEqual(await p.$$eval('.tile b', l => l.map(x => x.textContent)), ['114', '114', '0', '0', '2']); await shot(p, 'admin-overview');
-  await p.reload(); await p.waitForSelector('.tiles'); await p.click('.foot button'); await p.waitForSelector('.gate'); await p.click('.gate .plain'); await signIn(p, 'helper@example.test', 'long-enough-password'); await p.waitForFunction(() => /Your account is made/.test(document.querySelector('.error').textContent)); await signIn(p, 'helper@example.test', 'long-enough-password'); await p.waitForFunction(() => /not an administrator/.test(document.querySelector('.error').textContent)); await p.context().close();
+  await p.reload(); await p.waitForSelector('.tiles'); await p.click('.foot button'); await p.waitForSelector('.gate'); assert.equal(await p.getByText(/create an account|sign up/i).count(), 0); await p.fill('input[type=password]', 'abc'); await p.click('.eye'); assert.equal(await p.locator('.secret input').getAttribute('type'), 'text'); await p.click('.eye'); assert.equal(await p.locator('.secret input').getAttribute('type'), 'password'); await p.context().close();
 });
 
 test('admin: filter, publish, feature, add with picture, edit, delete, categories', async () => {

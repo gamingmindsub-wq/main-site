@@ -51,6 +51,6 @@ To close a provider completely, turn it off in Supabase as well.
 
 ## 4. Administrators
 
-**Create an account** on the dashboard's login page only makes an ordinary account. An administrator then opens **Players** and
-presses "Make administrator". Do this only for people you trust fully: an administrator can upload game scripts, and those run
+The dashboard has no sign-up. To let someone in, they first make a player account on the website; an administrator then opens
+**Players** and presses "Make administrator". Do this only for people you trust fully: an administrator can upload game scripts, and those run
 on your website for every visitor. Nobody can remove themselves, so there is always one administrator.

@@ -372,30 +372,24 @@
   });
   addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 
-  function login(note, signup) {
+  function login(note) {
     signedIn = false; games = []; cats = [];
     const covers = h('div', { className: 'covers', 'aria-hidden': 'true' }, ['seabed-sprint', 'goose-patrol', 'hungry-pond', 'lava-ledge', 'curling-cats', 'cloud-sheep', 'lion-barber', 'lantern-sort', 'treehouse-inn', 'wing-it', 'sky-stack', 'fruit-splash'].map(s => h('img', { src: '/assets/img/' + s + '.jpg', alt: '' })));
-    const mail = h('input', { type: 'email', required: true, autocomplete: 'username' }), pass = h('input', { type: 'password', required: true, autocomplete: 'current-password' }), say = h('p', { className: 'error', role: 'alert' }, note || ''), go = h('button', { className: 'go' }, signup ? 'Create account' : 'Sign in');
-    if (signup) { pass.autocomplete = 'new-password'; pass.minLength = 12; }
-    app.replaceChildren(h('div', { className: 'door' }, covers, h('main', { className: 'gate' }, h('img', { className: 'gate-logo', src: '/assets/img/logo.png', alt: 'Gaming Mind Labs', width: 1015, height: 270 }), h('h1', {}, signup ? 'Ask for access' : 'Game manager'), signup && h('p', {}, 'Create an account here. An administrator then has to let you in, under Players.'), h('form', { onsubmit: async e => {
+    const mail = h('input', { type: 'email', required: true, autocomplete: 'username' }), pass = h('input', { type: 'password', required: true, autocomplete: 'current-password' }), say = h('p', { className: 'error', role: 'alert' }, note || ''), go = h('button', { className: 'go' }, 'Sign in');
+    const eye = h('button', { type: 'button', className: 'eye', 'aria-label': 'Show what I type', onclick: () => { const hide = pass.type === 'text'; pass.type = hide ? 'password' : 'text'; eye.textContent = hide ? 'Show' : 'Hide'; eye.setAttribute('aria-label', hide ? 'Show what I type' : 'Hide what I type'); } }, 'Show');
+    app.replaceChildren(h('div', { className: 'door' }, covers, h('main', { className: 'gate' }, h('img', { className: 'gate-logo', src: '/assets/img/logo.png', alt: 'Gaming Mind Labs', width: 1015, height: 270 }), h('h1', {}, 'Game manager'), h('form', { onsubmit: async e => {
       e.preventDefault(); go.disabled = true; say.textContent = '';
-      if (signup) {
-        const { error } = await db.auth.signUp({ email: mail.value, password: pass.value, options: { emailRedirectTo: location.origin + '/account.html' } });
-        if (error) { go.disabled = false; say.textContent = 'That did not work: ' + error.message; return; }
-        await db.auth.signOut({ scope: 'local' });
-        return login('Your account is made. If you get an email, open the link in it. Then ask an administrator to let you in.');
-      }
       const { data, error } = await db.auth.signInWithPassword({ email: mail.value, password: pass.value });
       go.disabled = false; pass.value = '';
       if (error) say.textContent = error.status === 400 ? 'That email and password do not match.' : 'Could not sign in: ' + error.message;
       else enter(data.session);
-    } }, field('Email', mail), field('Password', pass, signup && 'At least 12 characters.'), say, go), h('p', {}, signup ? 'Already have access? ' : 'New here? ', h('button', { type: 'button', className: 'plain', onclick: () => login('', !signup) }, signup ? 'Sign in' : 'Create an account')))));
+    } }, field('Email', mail), field('Password', h('span', { className: 'secret' }, pass, eye)), say, go))));
   }
   async function enter(session) {
     // The list of administrators only ever shows a person their own entry
     const { data, error } = await db.from('admin_users').select('user_id').eq('user_id', session.user.id);
     if (error) return login('Could not reach the database: ' + error.message);
-    if (!data.length) { await db.auth.signOut(); return login('This account is not an administrator yet. An administrator can let you in, under Players.'); }
+    if (!data.length) { await db.auth.signOut(); return login('This account is not an administrator.'); }
     try { await load(); } catch (e) { return login(e.message); }
     email = session.user.email; userId = session.user.id; signedIn = true; draw(true);
   }
