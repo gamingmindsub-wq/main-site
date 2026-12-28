@@ -19,6 +19,8 @@
     el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
     return el;
   };
+  const PIC = { user: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5', mail: 'M3 5.5h18v13H3zM3.5 6l8.5 7 8.5-7', lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3' };
+  const pic = n => { const t = document.createElement('template'); t.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + PIC[n] + '"/></svg>'; return t.content.firstChild; };
   const say = e => {
     const m = String(e && e.message || e);
     for (const [re, t] of [[/invalid login/i, 'That email and password do not match.'], [/not confirmed/i, 'Please open the link in our email first. Then you can log in.'], [/already registered/i, 'This email already has an account. Log in with it.'],
@@ -142,6 +144,7 @@
       mode = m;
       const signup = m === 'signup', forgot = m === 'forgot', status = h('p', { className: 'auth-say', role: 'status' });
       const name = h('input', { autocomplete: 'nickname', maxLength: 40, required: true }), mail = h('input', { type: 'email', autocomplete: 'email', required: true }), pass = h('input', { type: 'password', autocomplete: signup ? 'new-password' : 'current-password', required: true, minLength: signup ? 8 : 1 }), age = h('input', { type: 'checkbox', required: true });
+      const eye = h('button', { type: 'button', className: 'eye', 'aria-label': 'Show what I type', onclick: () => { const hide = pass.type === 'text'; pass.type = hide ? 'password' : 'text'; eye.textContent = hide ? 'Show' : 'Hide'; eye.setAttribute('aria-label', hide ? 'Show what I type' : 'Hide what I type'); } }, 'Show');
       const go = h('button', { className: 'btn' }, signup ? 'Create account' : forgot ? 'Send me a link' : 'Log in');
       const work = async fn => { go.disabled = true; status.className = 'auth-say'; status.textContent = ''; try { await connect(); await fn(); } catch (e) { status.className = 'auth-say bad'; status.textContent = say(e); } go.disabled = false; };
       const ask = async call => { const { data, error } = await call; if (error) throw error; return data; };
@@ -152,13 +155,14 @@
           const win = inGame ? window.open('', 'gml-signin', 'width=520,height=680') : null;
           work(async () => { const { url } = await ask(db.auth.signInWithOAuth({ provider: p, options: { redirectTo: back + (win ? '?window=1' : ''), skipBrowserRedirect: true } })); if (win) win.location = url; else location.href = url; }).then(() => { if (win && status.classList.contains('bad')) win.close(); });
         } });
-        b.innerHTML = LOGO[p][1]; b.append(' Continue with ' + LOGO[p][0]); return b;
+        b.innerHTML = LOGO[p][1]; b.append(LOGO[p][0]); b.setAttribute('aria-label', 'Continue with ' + LOGO[p][0]); return b;
       });
       const link = (text, to) => h('button', { type: 'button', className: 'textlink', onclick: () => show(to) }, text);
       box.replaceChildren(
+        !forgot && h('div', { className: 'auth-tabs', role: 'group', 'aria-label': 'Log in or sign up' }, [['login', 'Log in'], ['signup', 'Sign up']].map(([to, text]) => h('button', { type: 'button', 'aria-pressed': String(m === to), onclick: () => { if (m !== to) show(to); } }, text))) || '',
         h(inGame ? 'h2' : 'h1', {}, signup ? 'Create your account' : forgot ? 'Forgot your password?' : 'Welcome back'),
         h('p', { className: 'auth-lead' }, signup ? 'It is free. Your best scores and progress are kept and follow you to any device.' : forgot ? 'Enter your email and we will send you a link to choose a new one.' : 'Log in to carry on where you stopped.'),
-        ...others.length && !signup ? [h('div', { className: 'withs' }, others), h('p', { className: 'or' }, 'or with your email')] : [],
+        ...others.length && !signup ? [h('div', { className: 'withs' }, others), h('p', { className: 'or' }, 'or use your email')] : [],
         h('form', { onsubmit: e => { e.preventDefault(); work(async () => {
           if (forgot) { await ask(db.auth.resetPasswordForEmail(mail.value, { redirectTo: back })); status.textContent = 'If that email has an account, a link is on its way. Check your spam folder too.'; return; }
           if (!signup) { await ask(db.auth.signInWithPassword({ email: mail.value, password: pass.value })); return done && done(); }
@@ -168,10 +172,10 @@
           status.textContent = 'Almost there. We sent a link to ' + mail.value + '. Open it to finish.' + (inGame ? ' Keep this page open and your score is saved as soon as you do.' : '');
           pass.value = '';
         }); } },
-          signup && h('label', {}, 'Player name', name), h('label', {}, 'Email', mail), !forgot && h('label', {}, 'Password', pass, signup && h('small', {}, 'At least 8 characters.')),
+          signup && h('label', {}, 'Player name', h('span', { className: 'box' }, pic('user'), name)), h('label', {}, 'Email', h('span', { className: 'box' }, pic('mail'), mail)), !forgot && h('label', {}, 'Password', h('span', { className: 'box' }, pic('lock'), pass, eye), signup && h('small', {}, 'At least 8 characters.')),
           signup && h('label', { className: 'tick' }, age, h('span', {}, 'I am at least 13, or 16 where my country asks for that, and I agree to the ', h('a', { href: root + 'terms.html', target: '_blank' }, 'terms'), ' and the ', h('a', { href: root + 'privacy.html', target: '_blank' }, 'privacy page'), '.')),
-          go, ...others.length && signup ? [h('p', { className: 'or' }, 'or'), h('div', { className: 'withs' }, others)] : [], status),
-        h('p', { className: 'auth-swap' }, ...(signup ? ['Already have an account? ', link('Log in', 'login')] : forgot ? [link('Back to log in', 'login')] : ['New here? ', link('Create an account', 'signup'), h('br'), link('Forgot your password?', 'forgot')])));
+          go, ...others.length && signup ? [h('p', { className: 'or' }, 'or sign up with'), h('div', { className: 'withs' }, others)] : [], status),
+        signup ? '' : h('p', { className: 'auth-swap' }, forgot ? link('Back to log in', 'login') : link('Forgot your password?', 'forgot')));
     };
     show(mode); return box;
   }
@@ -200,14 +204,18 @@
     $('.popup .hud').after(n);
   }
 
+  const childPage = () => { const p = $('.play [data-play]'); return /kids-games/.test(location.pathname) || !!(p && kids(p.dataset.play)); };
   function paint() {
     const nav = $('.nav'), solid = nav && $('.solid', nav);
     let a = $('.nav .me');
     if (!on) { if (a) a.remove(); } else if (solid) {
-      if (!a) { a = h('a', { className: 'plain me' }); solid.before(a); }
-      a.href = root + (session ? 'account.html' : 'login.html'); a.textContent = session ? 'My account' : 'Log in';
+      if (!a) { a = h('a', { className: 'me' }); solid.before(a); }
+      a.href = root + (session ? 'account.html' : 'login.html'); a.replaceChildren(pic('user'), session ? 'My account' : 'Log in');
     }
-    document.querySelectorAll('[data-accounts]').forEach(el => { el.hidden = (el.dataset.accounts === 'on') !== on; });
+    // on, off: follows the switch. guest: someone who could sign up. player: everybody else.
+    const guest = on && !session, state = { on, off: !on, guest, player: !guest };
+    document.querySelectorAll('[data-accounts]').forEach(el => { el.hidden = !state[el.dataset.accounts]; });
+    document.querySelectorAll('a.join').forEach(j => { j.href = root + (session ? 'account.html' : 'signup.html'); $('b', j).textContent = session ? 'My account' : 'Sign up free'; $('small', j).textContent = session ? 'Your scores and saved games' : 'Keep your scores and progress'; if (!session && childPage()) j.hidden = true; });
     if (session) { const n = $('.popup .guest'); if (n) n.remove(); }
     const info = $('.play .info'), poster = $('.play [data-play]'); let p = $('.play .guest-hint');
     if (p) p.remove();
@@ -234,7 +242,7 @@
     const played = [...rows].filter(([, r]) => r.best || Object.keys(r.data).length).sort((a, b) => a[0].localeCompare(b[0])), map = window.GML_CATALOG;
     const cards = played.filter(([k]) => map && map.has(k)).map(([k, r]) => { const g = map.get(k); return h('a', { className: 'card', 'data-slug': k, 'data-clip': 'no', href: root + g.game_url }, h('span', { className: 'art' }, h('img', { src: /^https?:/.test(g.thumbnail_url) ? g.thumbnail_url : root + g.thumbnail_url, alt: '', width: 400, height: 300, loading: 'lazy' }), h('span', { className: 'tag' }, 'Play')), h('b', {}, g.name), h('small', {}, r.best ? 'Your best: ' + r.best : 'Progress saved')); });
     box.replaceChildren(h('div', { className: 'mine' },
-      h('div', { className: 'head' }, h('div', {}, h('h1', {}, 'Hello, ' + (name.value || 'player')), h('p', {}, u.email)), h('button', { type: 'button', className: 'btn', onclick: async () => { await flush(); await db.auth.signOut({ scope: 'local' }); location.assign(root + 'index.html'); } }, 'Log out')),
+      h('div', { className: 'head' }, h('div', { className: 'who' }, h('span', { className: 'face', 'aria-hidden': 'true' }, (name.value || u.email || '?')[0].toUpperCase()), h('div', {}, h('h1', {}, 'Hello, ' + (name.value || 'player')), h('p', {}, u.email + (cards.length ? '. ' + cards.length + (cards.length === 1 ? ' game played.' : ' games played.') : '')))), h('button', { type: 'button', className: 'btn light', onclick: async () => { await flush(); await db.auth.signOut({ scope: 'local' }); location.assign(root + 'index.html'); } }, 'Log out')),
       h('h2', {}, 'Your games'), cards.length ? h('div', { className: 'cards' }, cards) : h('p', {}, 'Nothing here yet. Play a game and your best score shows up on this page. ', h('a', { href: root + 'games.html' }, 'See all games')),
       h('div', { className: 'mine-forms' },
         h('form', { className: 'auth-form', onsubmit: e => { e.preventDefault(); act(one, async () => { const r = await db.auth.updateUser({ data: { display_name: name.value.trim() } }); if (!r.error) $('h1', box).textContent = 'Hello, ' + name.value.trim(); return r; }, 'Saved.'); } }, h('h2', {}, 'Player name'), h('label', {}, 'Name', name), h('button', { className: 'btn' }, 'Save name'), one),
@@ -264,7 +272,7 @@
       try { await connect(); session = (await db.auth.getSession()).data.session; if (session && !loaded) { await pull(); await flush(); if (!waiting.size) clearOld(); } } catch (e) { console.warn('Account not loaded:', e.message); }
     }
     paint();
-    if ($('#auth')) { if (!window.GML_CATALOG) await new Promise(ok => { document.addEventListener('gml-catalog', ok, { once: true }); setTimeout(ok, 3000); }); pages(); }
+    if ($('#auth')) { if (session && !window.GML_CATALOG) await new Promise(ok => { document.addEventListener('gml-catalog', ok, { once: true }); setTimeout(ok, 3000); }); pages(); }
   }
   document.addEventListener('gml-catalog', paint);
   document.addEventListener('gml-account', () => { if ($('#auth')) pages(); });

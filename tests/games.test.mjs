@@ -1,5 +1,5 @@
 /* Opens all 114 games from their own pages, plays each for a moment, pauses, resumes and closes it.
-   SHARD=1/3 PORT=4811 runs the first third only, so parts can run side by side. */
+   SHARD=1/3 PORT=4811 runs the first third only, so parts can run side by side. ONLY=sudoku,wing-it runs those games. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
@@ -26,6 +26,6 @@ test('every game opens, draws, takes input, pauses, resumes and closes without a
     } catch (e) { say(e.message.split('\n')[0]); }
     await ctx.close();
   };
-  const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number), queue = list.filter((_, i) => i % parts === part - 1); await Promise.all([...Array(4)].map(async () => { while (queue.length) await one(queue.shift()); }));
+  const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number), queue = process.env.ONLY ? process.env.ONLY.split(',') : list.filter((_, i) => i % parts === part - 1); await Promise.all([...Array(4)].map(async () => { while (queue.length) await one(queue.shift()); }));
   await browser.close(); site.close(); assert.deepEqual(bad, []);
 });

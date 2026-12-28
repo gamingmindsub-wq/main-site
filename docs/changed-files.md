@@ -1,6 +1,6 @@
 # Changed and new files
 
-No game script, game page or other listing page was changed.
+No game script was changed.
 
 ## Changed
 
@@ -46,3 +46,9 @@ The `games` table has two fields beyond your list: `card_label` (the small text 
 
 Also changed: `engine.js` and `kit.js` (scores and progress go through one place), `site.js`, `catalog.js`, `analytics.js`, the
 dashboard, and the texts about saving on the about, support, privacy, terms, home, simulation and kids' pages.
+
+## New look (29 December 2026)
+
+Every page has a new footer and a shorter header menu, set in the HTML. The dark look is in `assets/css/style.css`; the colors
+are at the top of that file. `assets/img/logo-light.png` is the logo for dark backgrounds. The home page ends with a sign-up
+banner. `login.html` and `signup.html` have a picture side and a form side; the form itself is in `assets/js/account.js`.

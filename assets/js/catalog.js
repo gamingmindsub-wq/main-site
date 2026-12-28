@@ -84,7 +84,7 @@
         put(b, c.short_name);
       }
       if (!c.page_url) continue;
-      for (const a of $$('.drop a, .split-list a, .crumbs a')) if (a.getAttribute('href').split('/').pop() === c.page_url && a.lastChild.nodeType === 3 && a.lastChild.data !== c.name) a.lastChild.data = c.name;
+      for (const a of $$('.drop a, .crumbs a')) if (a.getAttribute('href').split('/').pop() === c.page_url && a.lastChild.nodeType === 3 && a.lastChild.data !== c.name) a.lastChild.data = c.name;
       for (const g of grids) if (g.kind === 'strip' && g.page === c.page_url) { put($('h2', g.box), c.name); put($('.more .sr', g.box), c.name); }
       if (file === c.page_url) put($('main h1'), c.name);
     }

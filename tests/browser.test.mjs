@@ -224,7 +224,7 @@ test('a guest is asked to sign up, keeps the score when they do, and nothing sta
 
 test('children are not asked to sign up, and their pages are not counted', async () => {
   await accounts(true);
-  const p = await open('/games/lion-barber.html', { consent: true }); await listed(p); await p.waitForSelector('.nav .me', { state: 'attached' }); assert.equal(await p.$('.guest-hint'), null); await p.click('.poster'); await p.waitForSelector('.popup[open]'); await p.waitForTimeout(300); assert.equal(await p.$('.guest'), null); await p.context().close();
+  const p = await open('/games/lion-barber.html', { consent: true }); await listed(p); await p.waitForSelector('.nav .me', { state: 'attached' }); assert.equal(await p.$('.guest-hint'), null); assert.equal(await p.isVisible('a.join'), false); await p.click('.poster'); await p.waitForSelector('.popup[open]'); await p.waitForTimeout(300); assert.equal(await p.$('.guest'), null); await p.context().close();
   await api.db.query("update games set category = 'kids' where script_key = 'tiny-tap'"); const q = await open('/games/tiny-tap.html', { consent: true }); await q.waitForSelector('.poster[data-play]'); await q.waitForTimeout(300); assert.equal(await q.evaluate(() => typeof window.gtag), 'undefined'); assert.equal(await q.$('.guest-hint'), null); await q.context().close();
   const s = await open('/signup.html', { consent: true }); await s.waitForSelector('.auth form'); assert.equal(await s.evaluate(() => typeof window.gtag), 'undefined'); assert.equal((await s.$$('.with')).length, 1); await shot(s, 'signup'); await s.context().close();
 });
