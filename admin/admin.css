@@ -184,15 +184,13 @@ dialog { border-radius: var(--round); } #toast { border-radius: 10px; }
 .prompt-text { margin-top: 12px; font: 14px/1.5 ui-monospace, Consolas, monospace; }
 /* ---------- Preview videos ---------- */
 .sr { position: absolute; width: 1px; min-height: 0; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-.films { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.films { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
 .film { display: grid; gap: 10px; align-content: start; padding: 12px; border-radius: var(--round); background: #fff; box-shadow: var(--lift); }
 .film.busy { opacity: .5; pointer-events: none; }
 .film > a { font-weight: 600; }
 .film .cover { margin: 0; background: #1b122f; }
 .film .button { position: relative; }
 .film .button:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
-.empty-film { position: relative; } .empty-film img { filter: grayscale(1); opacity: .35; }
-.empty-film span:last-child { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 600; }
 .preview { display: grid; gap: 10px; justify-items: start; }
 
 /* ---------- Phones and small tablets: one menu button at the top, everything in one column, bigger buttons ---------- */
@@ -221,11 +219,16 @@ dialog { border-radius: var(--round); } #toast { border-radius: 10px; }
   fieldset, .panel, .cat { padding: 16px; }
   .cat { grid-template-columns: minmax(0, 1fr); } .cat .row button { flex: 1; justify-content: center; }
   .end { z-index: 2; margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--rule); } .end > * { flex: 1 1 auto; justify-content: center; }
-  .films { grid-template-columns: 1fr 1fr; gap: 10px; } .film { padding: 9px; } .film .row > * { flex: 1; justify-content: center; padding-inline: 8px; }
+  .films { grid-template-columns: minmax(0, 1fr); }
   .big, .trial { width: 100%; } .trial { height: min(520px, 70vh); }
   .switch { min-height: 32px; } .switches { padding: 4px 16px; }
   dt { width: 100%; } dialog .row button { flex: 1; justify-content: center; }
   #toast { left: 12px; right: 12px; bottom: 76px; max-width: none; }
   .gate { margin: 28px auto; }
 }
-@media (max-width: 400px) { .films { grid-template-columns: minmax(0, 1fr); } }
+.file-row { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.file-row b { display: inline-block; margin-right: 8px; } .file-row small { display: inline; }
+.file-row .row { gap: 6px; } .file-row button, .file-row .button { padding: 4px 11px; font-size: 14px; }
+.film > .danger { justify-content: center; }
+.test-box { width: min(560px, 94vw); }
+legend small { display: inline; font-weight: 400; }

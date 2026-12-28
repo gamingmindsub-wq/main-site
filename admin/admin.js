@@ -17,7 +17,7 @@
     el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
     return el;
   };
-  const ICON = { overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', games: 'M7 7h10a5 5 0 0 1 5 5 5 5 0 0 1-8.500 3.600h-3A5 5 0 1 1 7 7zM7 9.500v5M4.500 12h5M16 11h.01M18.500 13h.01', new: 'M12 4v16M4 12h16', categories: 'M4 5h6l2 3h8v11H4z', featured: 'M12 3l2.700 5.800 6.300.8-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.8z', videos: 'M3 5h18v14H3zM10 9.500v5l4.500-2.500z', players: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6.500 7-6.500s7 2.500 7 6.500M16 3.500a4 4 0 0 1 0 7M18 15c2.500.8 4 3 4 6', signin: 'M14 4h6v16h-6M3 12h12M11 8l4 4-4 4', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5', live: 'M4 12l5 5L20 6', draft: 'M5 19l1-4L16 5l3 3L9 18z', off: 'M6 6l12 12M18 6L6 18' };
+  const ICON = { overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', games: 'M7 7h10a5 5 0 0 1 5 5 5 5 0 0 1-8.500 3.600h-3A5 5 0 1 1 7 7zM7 9.500v5M4.500 12h5M16 11h.01M18.500 13h.01', new: 'M12 4v16M4 12h16', categories: 'M4 5h6l2 3h8v11H4z', featured: 'M12 3l2.700 5.800 6.300.8-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.8z', files: 'M4 5h6l2 3h8v11H4zM10.500 11v5l4-2.500z', players: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6.500 7-6.500s7 2.500 7 6.500M16 3.500a4 4 0 0 1 0 7M18 15c2.500.8 4 3 4 6', signin: 'M14 4h6v16h-6M3 12h12M11 8l4 4-4 4', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5', live: 'M4 12l5 5L20 6', draft: 'M5 19l1-4L16 5l3 3L9 18z', off: 'M6 6l12 12M18 6L6 18' };
   const icon = name => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'icon'); p.setAttribute('d', ICON[name]); s.append(p); return s; };
   let toastTimer;
   const toast = (text, bad) => {
@@ -329,10 +329,10 @@
       if (ok) location.hash = '#games';
     } },
       h('fieldset', { className: 'wide' }, h('legend', {}, 'Game file'), h('div', { className: 'upload' }, h('div', {}, field(old ? 'Upload a new version' : 'Upload the game script', jsFile, 'Only the .js file. The page is made for you.'), scriptNow, said), trial)),
+      h('fieldset', {}, h('legend', {}, 'Picture'), preview, field('Upload a picture', file, 'JPG, PNG or WebP. It is cropped to 4:3 and saved at 800 by 600.')),
+      h('fieldset', {}, h('legend', {}, 'Preview video ', h('small', {}, 'optional')), film, field('Upload a video', filmFile, 'MP4 or WebM, up to 30 seconds and 10 MB. It plays without sound on the game card and the game page.')),
       h('fieldset', {}, h('legend', {}, 'Game'), field('Title', I.name), field('Description', I.description, 'The introduction at the top of the game page.'), field('Type of game', I.card_label, 'The small text under the name on the card.'),
         field('Category', I.category), field('Second category', I.second_category, 'Only if the game belongs in two lists.')),
-      h('fieldset', {}, h('legend', {}, 'Picture'), preview, field('Upload a picture', file, 'JPG, PNG or WebP. It is cropped to 4:3 and saved at 800 by 600.')),
-      h('fieldset', {}, h('legend', {}, 'Preview video'), film, field('Upload a video', filmFile, 'MP4 or WebM, up to 30 seconds and 10 MB. It plays without sound on the game card and the game page.')),
       h('fieldset', {}, h('legend', {}, 'Publishing'), field('Status', I.status, 'Draft and disabled games are hidden from the website.'), h('label', { className: 'check' }, I.is_featured, ' Feature on the home page'), field('Order', I.sort_order, 'Lower numbers come first. Games with the same number keep the order they have on the website now.')),
       h('fieldset', {}, h('legend', {}, 'Address'), field('Slug', I.slug), field('Game page', I.game_url, 'If the website project has no such file, the shared game page is used.'), field('Game script', I.script_path, 'Filled in by the upload above, or the path of a script in the website project.'),
         h('button', { type: 'button', onclick: () => attempt(() => checkFiles({ category: 'x', thumbnail_url: 'x', game_url: I.game_url.value.trim(), script_path: I.script_path.value.trim() }), 'The page and the script are on the website and match.') }, 'Check files')),
@@ -363,21 +363,43 @@
       h('form', { className: 'filters', onsubmit: e => { e.preventDefault(); const g = games.find(x => x.id === pick.value); if (g) change(g, { is_featured: true }, g.name + ' is now featured.'); } }, field('Add a game', pick), h('button', { className: 'go' }, 'Feature')), table(games.filter(g => g.is_featured))];
   };
 
-  let videoFilter = '';
-  const videos = () => {
+  // Every game with its three files. A file of the website project can be replaced by an upload, and brought back.
+  let fileFilter = '';
+  const nameOf = path => path.split('/').pop();
+  const download = async (path, name) => {
+    const r = await fetch(src(path), { cache: 'no-store' }).catch(() => null);
+    if (!r || !r.ok) throw new Error('That file could not be downloaded.');
+    const a = h('a', { href: URL.createObjectURL(await r.blob()), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  };
+  const update = async (g, patch) => { await run(db.from('games').update(patch).eq('id', g.id).select('id')); await load(); };
+  const files = () => {
     const box = h('div', { className: 'films' }), count = h('p', { className: 'count', role: 'status' }), q = h('input', { type: 'search', placeholder: 'Name' });
-    const which = h('select', {}, options([['with', 'With a video'], ['without', 'Without a video']], videoFilter, 'All games'));
+    const which = h('select', {}, options([['novideo', 'Without a video'], ['video', 'With a video'], ['uploaded', 'With an uploaded script']], fileFilter, 'All games'));
     const card = g => {
-      const file = h('input', { type: 'file', className: 'sr', accept: 'video/mp4,video/webm', 'aria-label': (g.preview_url ? 'Replace the video of ' : 'Add a video to ') + g.name, onchange: async () => { if (!file.files[0]) return; el.classList.add('busy'); if (await attempt(() => setClip(g, file.files[0]), 'The video of ' + g.name + ' is saved.')) el.replaceWith(card(games.find(x => x.id === g.id))); else { el.classList.remove('busy'); file.value = ''; } } });
-      const el = h('article', { className: 'film' }, g.preview_url ? clipView(g, 'cover') : h('div', { className: 'cover empty-film' }, thumb(g, 'cover'), h('span', {}, 'No video')), h('a', { href: '#edit/' + g.id }, g.name),
-        h('div', { className: 'row' }, !g.script_path ? h('small', {}, 'Add the game script first') : h('label', { className: 'button' + (g.preview_url ? '' : ' go') }, g.preview_url ? 'Replace' : 'Add video', file), g.preview_url && h('button', { type: 'button', className: 'danger', 'aria-label': 'Remove the video of ' + g.name, onclick: async () => {
-          if (await ask('Remove the video of ' + g.name + '?', 'The video file is deleted from storage. The game itself stays.', 'Remove video') && await attempt(() => setClip(g, null), 'The video of ' + g.name + ' was removed.')) el.replaceWith(card(games.find(x => x.id === g.id)));
-        } }, 'Remove')));
+      let el;
+      const key = g.script_path && keyOf(g.script_path), work = async (fn, done) => { el.classList.add('busy'); const ok = await attempt(fn, done); if (ok) el.replaceWith(card(games.find(x => x.id === g.id))); else el.classList.remove('busy'); };
+      const pick = (what, accept, has, fn) => { const f = h('input', { type: 'file', className: 'sr', accept, 'aria-label': (has ? 'Replace the ' : 'Add a ') + what + ' of ' + g.name, onchange: () => { const x = f.files[0]; f.value = ''; if (x) work(() => fn(x), 'The ' + what + ' of ' + g.name + ' is saved.'); } }); return h('label', { className: 'button' + (has ? '' : ' go') }, has ? 'Replace' : 'Add', f); };
+      const button = (text, label, fn, cls) => h('button', { type: 'button', className: cls || '', 'aria-label': label + ' of ' + g.name, onclick: fn }, text);
+      const row = (what, path, buttons) => h('div', { className: 'file-row', 'data-file': what }, h('div', {}, h('b', {}, what[0].toUpperCase() + what.slice(1)), h('small', {}, path ? (/^https?:/.test(path) ? 'Uploaded' : 'From the website project') : 'None yet')), h('div', { className: 'row' }, path && button('Download', 'Download the ' + what, () => attempt(() => download(path, nameOf(path)))), buttons));
+      // Offered only when an uploaded file stands in for one that is still in the project
+      const original = (what, paths, now, fn) => { const place = h('span', { hidden: true }); if (key && /^https?:/.test(now || '')) paths.forEach(path => fetch('/' + path, { method: 'HEAD' }).then(r => { if (r.ok) { place.hidden = false; place.append(button('Original', 'Bring back the original ' + what, async () => { if (await ask('Bring back the original ' + what + '?', 'The uploaded ' + what + ' of ' + g.name + ' is no longer used.', 'Bring it back')) work(() => fn(path), 'The original ' + what + ' of ' + g.name + ' is back.'); })); } }).catch(() => {})); return place; };
+      const oldPic = g.thumbnail_url;
+      el = h('article', { className: 'film' }, g.preview_url ? clipView(g, 'cover') : thumb(g, 'cover'), h('a', { href: '#edit/' + g.id }, g.name),
+        row('script', g.script_path, [key && pick('script', '.js,text/javascript', true, async file => {
+          const code = await readScript(file), place = h('div', { className: 'trial-box' }), d = h('dialog', { className: 'test-box' }, h('h2', {}, 'Testing ' + g.name), place); document.body.append(d); d.showModal();
+          try { const t = await testScript(code, place); if (t.key !== key) throw new Error('This file is for a game called "' + t.key + '". This game is called "' + key + '".'); } finally { d.close(); d.remove(); }
+          await update(g, { script_path: await sendScript(key, code) });
+        }), original('script', ['assets/js/games/' + key + '.js'], g.script_path, path => update(g, { script_path: path }))]),
+        row('picture', g.thumbnail_url, [pick('picture', 'image/jpeg,image/png,image/webp', !!g.thumbnail_url, async file => { const url = await upload(await picture(file)); try { await update(g, { thumbnail_url: url }); } catch (e) { await dropPicture(url); throw e; } await dropPicture(oldPic); }),
+          original('picture', ['assets/img/' + key + '.jpg', 'assets/img/' + key + '.svg'], oldPic, async path => { await update(g, { thumbnail_url: path }); await dropPicture(oldPic); })]),
+        row('video', g.preview_url, [key ? pick('video', 'video/mp4,video/webm', !!g.preview_url, file => setClip(g, file)) : h('small', {}, 'Add the script first'), g.preview_url && button('Remove', 'Remove the video', async () => { if (await ask('Remove the video of ' + g.name + '?', 'The video file is deleted from storage. The game itself stays.', 'Remove video')) work(() => setClip(g, null), 'The video of ' + g.name + ' was removed.'); }, 'danger')]),
+        h('button', { type: 'button', className: 'danger', 'aria-label': 'Delete the game ' + g.name, onclick: async () => { if (await remove(g)) el.remove(); } }, 'Delete game'));
       return el;
     };
-    const show = () => { videoFilter = which.value; const w = q.value.trim().toLowerCase(), list = games.filter(g => (!w || g.name.toLowerCase().includes(w)) && (!which.value || (which.value === 'with') === !!g.preview_url)); count.textContent = list.length + (list.length === 1 ? ' game' : ' games'); box.replaceChildren(...list.length ? list.map(card) : [h('p', { className: 'empty' }, 'No games here.')]); };
+    const fits = { '': () => true, novideo: g => !g.preview_url, video: g => !!g.preview_url, uploaded: g => isUpload(g.script_path) };
+    const show = () => { fileFilter = which.value; const w = q.value.trim().toLowerCase(), list = games.filter(g => (!w || g.name.toLowerCase().includes(w)) && fits[which.value](g)); count.textContent = list.length + (list.length === 1 ? ' game' : ' games'); box.replaceChildren(...list.length ? list.map(card) : [h('p', { className: 'empty' }, 'No games here.')]); };
     q.addEventListener('input', show); which.addEventListener('change', show); show();
-    return [head('Preview videos'), h('p', {}, 'These play without sound on the game cards and pages. They are stored in Supabase, in "' + CLIPS + '".'), h('div', { className: 'filters' }, field('Search', q), field('Show', which)), count, box];
+    return [head('Game files', h('a', { className: 'button go', href: '#new' }, 'Add new game')), h('p', {}, 'The script, picture and preview video of every game. Download a file, change it and upload the new version here. A new script is tested before it goes live.'), h('div', { className: 'filters' }, field('Search', q), field('Show', which)), count, box];
   };
 
   const players = () => {
@@ -428,7 +450,7 @@
 
   // ---------- Frame, address and sign-in ----------
 
-  const MENU = [['overview', 'Overview', overview], ['games', 'All Games', listing], ['new', 'Add New Game', () => editor()], ['categories', 'Categories', categories], ['featured', 'Featured Games', featured], ['videos', 'Preview Videos', videos], ['players', 'Players', players], ['signin', 'Sign-in Options', signin], ['settings', 'Settings', settings]];
+  const MENU = [['overview', 'Overview', overview], ['games', 'All Games', listing], ['new', 'Add New Game', () => editor()], ['categories', 'Categories', categories], ['featured', 'Featured Games', featured], ['files', 'Game Files', files], ['players', 'Players', players], ['signin', 'Sign-in Options', signin], ['settings', 'Settings', settings]];
   let shown = '', signedIn = false;
   function draw(focus) {
     if (!signedIn) return;

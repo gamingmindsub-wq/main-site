@@ -61,10 +61,14 @@ when it uses the internet, browser storage, other files or web addresses. To sav
 A game can still be added to the website project instead: `assets/js/games/my-game.js` plus a page `games/my-game.html`. That
 gives it its own guide texts, search data and preview clip, which is better for Google. Add such a page to `sitemap.xml`.
 
-## 5. Preview videos
+## 5. Game files and preview videos
+
+**Game Files** lists the script, picture and video of every game. Each can be downloaded and replaced. A new script is tested first
+and must register the same name. The first 114 games also have their files in the website project: an upload is used in place of
+those, and **Original** brings the project's file back. If the database cannot be reached, visitors get the project's files.
 
 The short clips on game cards and game pages are stored in Supabase, in the bucket `game-previews`. Manage them under
-**Preview Videos**: play, add, replace or remove. The same can be done while editing a game. MP4 (H.264) works on every device;
+**Game Files**: play, add, replace or remove. The same can be done while adding or editing a game; the video is optional. MP4 (H.264) works on every device;
 keep clips to a few seconds and under 1 MB if you can, because every visitor downloads them. Removing a video deletes the file.
 
 On a computer a clip plays when you point at a card. On a phone or tablet the cards in view play one after the other once
