@@ -17,7 +17,7 @@ No game script, game page or other listing page was changed.
 
 | File | Purpose |
 | --- | --- |
-| `assets/js/config.js` | Public settings: the Google IDs, and the database settings once the build fills them in |
+| `assets/js/config.js` | Public settings for the database and Google |
 | `assets/js/catalog.js` | Keeps pages in step with the database |
 | `assets/js/analytics.js` | Google Analytics events and the visit question |
 | `admin/` | Game manager, with an unchanged copy of supabase-js 2.121.0 |

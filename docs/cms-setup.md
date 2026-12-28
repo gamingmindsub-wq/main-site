@@ -20,22 +20,17 @@ adjusts itself. The game manager is at `/admin/` on the same website, so there i
 
    To remove an administrator later, delete their row from `admin_users`. It works at once.
 
-## 2. Connect the website (once)
+## 2. Connect the website
 
-In Vercel open **Project > Settings > Environment Variables** and add these for Production:
+Already done: the project address and the publishable key are in `assets/js/config.js`. Both are public values, and the
+database rules decide what they can do. **Never put a secret or `service_role` key there.**
 
-| Name | Where to find it |
-| --- | --- |
-| `SUPABASE_URL` | Supabase > Project Settings > Data API > Project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase > Project Settings > API Keys > Publishable key |
+To use another project, change them there, or set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Vercel under
+**Project > Settings > Environment Variables** and redeploy. A wrong value, such as a secret key, is skipped with a
+warning in the build log and never published. For a custom Supabase domain, add it next to `https://*.supabase.co` in
+`vercel.json`.
 
-Then choose **Deployments > Redeploy**. Both values are public. The Google IDs are already in the project. Never enter a secret or `service_role` key: the
-build stops if you do. If you use a custom Supabase domain, add it next to `https://*.supabase.co` in `vercel.json`.
-
-Vercel runs `node tools/build.mjs`, which copies the site into `dist/` and writes the settings into
-`assets/js/config.js` there. Without the variables, the site works on its own, without the database.
-
-On this PC: copy `.env.example` to `.env`, fill it in, run `node --env-file=.env tools/build.mjs`, and serve `dist/`.
+Vercel runs `node tools/build.mjs`, which copies the site into `dist/`. You can run the same on this PC and serve `dist/`.
 
 ## 3. Daily use
 

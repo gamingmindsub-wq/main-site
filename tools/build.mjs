@@ -1,32 +1,44 @@
-/* Copies the website into dist/ and writes the public settings from the environment variables.
-   Vercel runs this on every deployment. The site's own files are never changed.
-   On this PC:  node --env-file=.env tools/build.mjs */
+/* Copies the website into dist/ and writes the public settings there. Vercel runs this on every deployment.
+   The settings come from assets/js/config.js. Environment variables replace them when they are set and correct;
+   a wrong one is skipped with a warning, and its value is never written anywhere.
+   On this PC:  node tools/build.mjs   (or with --env-file=.env) */
 import { cpSync, rmSync, writeFileSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), name = process.argv[2] || 'dist', out = join(root, name);
-const env = k => (process.env[k] || '').trim();
-const url = env('SUPABASE_URL').replace(/\/+$/, ''), key = env('SUPABASE_PUBLISHABLE_KEY');
-// The two Google IDs come from config.js, unless the hosting sets others
-const own = k => readFileSync(join(root, 'assets/js/config.js'), 'utf8').match(new RegExp(k + ": '([^']*)'"))[1];
-const ga = env('GA4_MEASUREMENT_ID').toUpperCase() || own('ga4Id'), gtm = env('GTM_CONTAINER_ID').toUpperCase() || own('gtmId');
 const stop = why => { console.error('Build stopped: ' + why); process.exit(1); };
-
 if (!/^dist(-\w+)?$/.test(name)) stop('the output folder must be called dist or dist-something.'); // it is emptied first
-if (!url !== !key) stop('set both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or neither.');
-if (url && !/^https:\/\/[a-z0-9.-]+$/.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(url)) stop('SUPABASE_URL should look like https://abcdefgh.supabase.co');
-if (ga && !/^G-[A-Z0-9]+$/.test(ga)) stop('GA4_MEASUREMENT_ID should look like G-ABC123DEF4');
-if (gtm && !/^GTM-[A-Z0-9]+$/.test(gtm)) stop('GTM_CONTAINER_ID should look like GTM-ABC1234');
-if (key) {
-  // Only the key meant for browsers may ever reach the website
-  let role = key.startsWith('sb_publishable_') ? 'anon' : '';
-  try { role = role || JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role; } catch (e) { /* not a key we know */ }
-  if (role !== 'anon') stop('SUPABASE_PUBLISHABLE_KEY is not a publishable (or anon) key. ' + (key.startsWith('sb_secret_') ? 'It is a secret key (sb_secret_...). ' : role ? 'Its role is ' + role + '. ' : '') + 'It should start with sb_publishable_. Never use a secret or service_role key here.');
+
+const env = k => (process.env[k] || '').trim().replace(/^["']|["']$/g, '');
+const own = k => readFileSync(join(root, 'assets/js/config.js'), 'utf8').match(new RegExp(k + ": '([^']*)'"))[1];
+
+// Only a key made for browsers may ever reach the website
+const publicKey = key => {
+  if (key.startsWith('sb_publishable_')) return true;
+  try { return JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role === 'anon'; } catch (e) { return false; }
+};
+const goodUrl = u => /^https:\/\/[a-z0-9.-]+$/.test(u) || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(u);
+const isGa = v => /^G-[A-Z0-9]+$/.test(v), isGtm = v => /^GTM-[A-Z0-9]+$/.test(v);
+
+let supabaseUrl = env('SUPABASE_URL').replace(/\/+$/, '').replace(/\/rest\/v1$/, ''), supabaseKey = env('SUPABASE_PUBLISHABLE_KEY');
+if (supabaseUrl || supabaseKey) {
+  const wrong = !goodUrl(supabaseUrl) ? 'SUPABASE_URL is missing or does not look like https://abcdefgh.supabase.co'
+    : !publicKey(supabaseKey) ? 'SUPABASE_PUBLISHABLE_KEY is ' + (supabaseKey.startsWith('sb_secret_') ? 'a SECRET key. Remove it from the hosting settings' : 'missing or not a publishable key') : '';
+  if (wrong) { console.warn('Warning: ' + wrong + '. Using the database settings from config.js instead.'); supabaseUrl = supabaseKey = ''; }
 }
+if (!supabaseKey) { supabaseUrl = own('supabaseUrl'); supabaseKey = own('supabaseKey'); }
+if (supabaseKey && !publicKey(supabaseKey)) stop('the key in assets/js/config.js is not a publishable key. Never put a secret or service_role key there.');
+
+const google = (k, setting, good) => {
+  const v = env(k).toUpperCase();
+  if (v && !good(v)) console.warn('Warning: ' + k + ' does not look right. Using the one from config.js instead.');
+  return good(v) ? v : own(setting);
+};
+const config = { supabaseUrl, supabaseKey, ga4Id: google('GA4_MEASUREMENT_ID', 'ga4Id', isGa), gtmId: google('GTM_CONTAINER_ID', 'gtmId', isGtm) };
 
 const skip = new Set(['tests', 'tools', 'docs', 'supabase', 'node_modules', 'README.md', 'GAME-PLAN.md', 'vercel.json']);
 rmSync(out, { recursive: true, force: true });
 for (const f of readdirSync(root)) if (!skip.has(f) && !f.startsWith('.') && !/^dist(-|$)/.test(f)) cpSync(join(root, f), join(out, f), { recursive: true });
-writeFileSync(join(out, 'assets/js/config.js'), 'window.GML_CONFIG = ' + JSON.stringify({ supabaseUrl: url, supabaseKey: key, ga4Id: ga, gtmId: gtm }) + ';\n');
-console.log('Site copied to ' + name + '/. Game database: ' + (url ? 'on' : 'off') + '. Google Analytics: ' + (ga ? 'on' : 'off') + '.');
+writeFileSync(join(out, 'assets/js/config.js'), 'window.GML_CONFIG = ' + JSON.stringify(config) + ';\n');
+console.log('Site copied to ' + name + '/. Game database: ' + (supabaseUrl ? 'on' : 'off') + '. Google Analytics: ' + (config.ga4Id ? 'on' : 'off') + '.');

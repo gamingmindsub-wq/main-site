@@ -1,6 +1,6 @@
 # Testing report, 28 December 2026
 
-Run on Windows 11 with Chrome and Node 26. 19 automated tests, all passing.
+Run on Windows 11 with Chrome and Node 26. 21 automated tests, all passing.
 
 | Area | What was checked | Result |
 | --- | --- | --- |
@@ -19,7 +19,8 @@ Run on Windows 11 with Chrome and Node 26. 19 automated tests, all passing.
 
 ## Not tested yet, because it needs your accounts
 
-- A real Supabase project. The tests use a real Postgres database with this project's migration, behind a small stand-in
+- Changes on the real Supabase project. Reading works there and visitors were refused every change, but signing in and
+  editing were only tested locally, with a real Postgres database with this project's migration, behind a small stand-in
   for Supabase's web API. File size and type limits are enforced by Supabase Storage itself and were only checked as settings.
 - Events arriving in Google Analytics. The real container `GTM-T24S76WS` was loaded and its hits read on this PC
   (`tests/gtm.probe.mjs`): right property, each event once, cleaned addresses, nothing personal. They were not sent on.
