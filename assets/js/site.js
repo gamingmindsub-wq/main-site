@@ -19,8 +19,7 @@
 
   // Personal best on each game card
   const paintBests = () => $$('.card[data-slug]').forEach(card => {
-    let best = 0;
-    try { best = +localStorage.getItem('gml-best-' + card.dataset.slug) || 0; } catch (e) { /* storage blocked */ }
+    const best = +GML.store.get('gml-best-' + card.dataset.slug) || 0;
     if (best) $('small', card).textContent = 'Your best: ' + best;
   });
   paintBests();
@@ -74,7 +73,7 @@
     const show = card => {
       if (card === on) return;
       stop();
-      if (!card || calm.matches) return;
+      if (!card || calm.matches || card.dataset.clip === 'no') return;
       on = card;
       wait = setTimeout(() => {
         const v = document.createElement('video');
@@ -151,8 +150,8 @@
     clear.disabled = true;
   });
 
-  // Published games from the database, and visitor numbers. Both do nothing until config.js is filled in.
-  for (const name of ['config', 'catalog', 'analytics']) {
+  // Published games from the database, player accounts, and visitor numbers. They do nothing until config.js is filled in.
+  for (const name of ['config', 'catalog', 'account', 'analytics']) {
     const s = document.createElement('script');
     s.src = root + 'assets/js/' + name + '.js'; s.async = false; // keeps them in this order
     document.head.append(s);

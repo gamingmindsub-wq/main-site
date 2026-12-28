@@ -50,9 +50,9 @@ because the site has no favorites.
 
 ## 4. Privacy
 
-- Every visitor is asked first. Google's script is not loaded until they say yes.
+- Every visitor is asked first. Google's script is not loaded until they choose "Enable cookies".
 - A browser that sends Global Privacy Control is never asked and never counted.
-- "Visit counting choice" at the bottom of each page changes the answer. Choosing no also removes the cookies.
+- "Cookie choice" at the bottom of each page changes the answer. Choosing no also removes the cookies.
 - **Kids' games are not counted at all**, on their own pages or from other lists. Rules for children's sites (such as
   COPPA in the US) are strict about tracking, and your privacy page already keeps ads off those pages. Ask a lawyer
   before changing this. It is decided by the two `'kids'` checks in `assets/js/analytics.js`.
@@ -62,7 +62,7 @@ because the site has no favorites.
 
 ## 5. Test it
 
-1. Open `https://www.gamingmindlabs.com/games.html?ga_debug=1` and answer Yes. An ad blocker must be off.
+1. Open `https://www.gamingmindlabs.com/games.html?ga_debug=1` and choose Enable cookies. An ad blocker must be off.
 2. In GA4 open **Admin > DebugView**. (Tag Manager's **Preview** button works too.)
 3. Click a card, play, pause, continue, lose, and close the game. The events appear in that order within seconds.
    Debug mode lasts for that page only, so stay on it.

@@ -12,8 +12,8 @@ const open = async (path, o = {}) => {
   await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // nothing leaves this PC
   if (o.consent) await ctx.addInitScript(() => localStorage.setItem('gml-consent', 'yes'));
   const p = await ctx.newPage();
-  p.on('pageerror', e => errors.push(path + ': ' + e.message));
-  p.on('console', m => { if (/Content Security Policy/.test(m.text())) errors.push(path + ': ' + m.text()); });
+  p.on('pageerror', e => { if (path !== '/admin/#new') errors.push(path + ': ' + e.message); }); // there, broken games are tried on purpose
+  p.on('console', m => { if (/not (loaded|saved|updated)|not available/.test(m.text()) && !o.quiet) errors.push(path + ': ' + m.text()); if (/Content Security Policy/.test(m.text())) errors.push(path + ': ' + m.text()); });
   await p.goto(SITE + path); return p;
 };
 const listed = p => p.waitForFunction(() => window.GML_CATALOG);
@@ -82,14 +82,14 @@ test('names, pictures, text, order, categories and new games follow the database
 
 test('a database that is down or empty leaves the page as it was', async () => {
   api.state.down = true;
-  let p = await open('/games.html'); await p.waitForTimeout(800); assert.equal((await slugs(p, 'main')).length, 114);
+  let p = await open('/games.html', { quiet: true }); await p.waitForTimeout(800); assert.equal((await slugs(p, 'main')).length, 114);
   await p.click('.card[data-slug=sudoku]'); await p.waitForSelector('.popup[open]'); await p.context().close();
   api.state.down = false;
   // The last known list is still used while the database is down
-  await status('sudoku', 'draft'); p = await open('/games.html'); await listed(p); api.state.down = true;
+  await status('sudoku', 'draft'); p = await open('/games.html', { quiet: true }); await listed(p); api.state.down = true;
   await p.evaluate(() => localStorage.setItem('gml-catalog', JSON.stringify({ ...JSON.parse(localStorage.getItem('gml-catalog')), at: 0 }))); await p.reload(); await listed(p);
   assert.equal((await slugs(p, 'main')).length, 113); await p.context().close(); api.state.down = false; await status('sudoku', 'published');
-  await api.db.query("update games set status = 'draft'"); p = await open('/games.html'); await p.waitForTimeout(800); assert.equal((await slugs(p, 'main')).length, 114); await p.context().close();
+  await api.db.query("update games set status = 'draft'"); p = await open('/games.html', { quiet: true }); await p.waitForTimeout(800); assert.equal((await slugs(p, 'main')).length, 114); await p.context().close();
   await api.db.query("update games set status = 'published'");
 });
 
@@ -123,8 +123,8 @@ test('admin: sign-in is needed, and only administrators get in', async () => {
   const p = await open('/admin/'); await p.waitForSelector('.gate form');
   await signIn(p, 'admin@example.test', 'wrong'); await p.waitForFunction(() => /do not match/.test(document.querySelector('.error').textContent));
   await signIn(p, 'other@example.test'); await p.waitForFunction(() => /not an administrator/.test(document.querySelector('.error').textContent)); assert.equal(await p.$('.frame'), null);
-  await shot(p, 'admin-login'); await signIn(p, 'admin@example.test'); await p.waitForSelector('.tiles'); assert.deepEqual(await p.$$eval('.tile b', l => l.map(x => x.textContent)), ['114', '114', '0', '0']); await shot(p, 'admin-overview');
-  await p.reload(); await p.waitForSelector('.tiles'); await p.click('.foot button'); await p.waitForSelector('.gate'); await p.context().close();
+  await shot(p, 'admin-login'); await signIn(p, 'admin@example.test'); await p.waitForSelector('.tiles'); assert.deepEqual(await p.$$eval('.tile b', l => l.map(x => x.textContent)), ['114', '114', '0', '0', '2']); await shot(p, 'admin-overview');
+  await p.reload(); await p.waitForSelector('.tiles'); await p.click('.foot button'); await p.waitForSelector('.gate'); await p.click('.gate .plain'); await signIn(p, 'helper@example.test', 'long-enough-password'); await p.waitForFunction(() => /Your account is made/.test(document.querySelector('.error').textContent)); await signIn(p, 'helper@example.test', 'long-enough-password'); await p.waitForFunction(() => /not an administrator/.test(document.querySelector('.error').textContent)); await p.context().close();
 });
 
 test('admin: filter, publish, feature, add with picture, edit, delete, categories', async () => {
@@ -139,17 +139,17 @@ test('admin: filter, publish, feature, add with picture, edit, delete, categorie
   await p.click('.star'); await toast('now featured'); assert.equal((await row('sudoku')).is_featured, true); await p.click('.star'); await toast('no longer');
   // New game
   await p.click('nav >> text=Add New Game'); const f = label => p.getByLabel(label, { exact: false }).first();
-  await f('Title').fill('Test Game!'); assert.equal(await f('Slug').inputValue(), 'test-game'); assert.equal(await f('Game script').inputValue(), 'assets/js/games/test-game.js');
+  await f('Title').fill('Test Game!'); assert.equal(await f('Slug').inputValue(), 'test-game'); assert.equal(await p.getByLabel(/^Game script/).inputValue(), 'assets/js/games/test-game.js');
   await f('Category').selectOption('io'); await p.locator('fieldset:has-text("Publishing") select').selectOption('published');
-  await p.setInputFiles('input[type=file]', { name: 'evil.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<script>alert(1)</script>') }); await toast('not a JPG');
-  await p.setInputFiles('input[type=file]', new URL('../assets/img/wing-it.jpg', import.meta.url).pathname.slice(1)); await p.waitForSelector('.preview img');
+  await p.setInputFiles('input[type=file][accept^=image]', { name: 'evil.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<script>alert(1)</script>') }); await toast('not a JPG');
+  await p.setInputFiles('input[type=file][accept^=image]', new URL('../assets/img/wing-it.jpg', import.meta.url).pathname.slice(1)); await p.waitForSelector('.preview img');
   await p.click('.end .go'); await toast('not on the website yet'); assert.equal(await row('test-game'), undefined); assert.equal(api.files.size, 0);
   site.extra.set('/games/test-game.html', '<button data-play="test-game">'); site.extra.set('/assets/js/games/test-game.js', "GML.register('test-game', {})");
   await shot(p, 'admin-edit'); await p.click('.end .go'); await toast('Test Game! was saved'); const g = await row('test-game'); assert.equal(g.status, 'published'); assert.match(g.thumbnail_url, /game-thumbnails\/[a-z0-9-]+\.jpg$/); assert.equal(api.files.size, 1);
   const pub = await open('/multiplayer-io-games.html'); await listed(pub); assert.ok((await slugs(pub, 'main')).includes('test-game')); await pub.waitForFunction(() => { const i = document.querySelector('.card[data-slug=test-game] img'); i.scrollIntoView(); return i.naturalWidth === 800; }); await pub.context().close();
   // Edit, clash, new picture, delete
   await p.fill('input[type=search]', 'test game'); await p.click('tbody >> text=Edit'); await f('Slug').fill('sudoku'); await p.click('.end .go'); await toast('already uses this slug'); await f('Slug').fill('test-game');
-  await p.setInputFiles('input[type=file]', new URL('../assets/img/sky-stack.jpg', import.meta.url).pathname.slice(1)); await p.waitForSelector('.preview img[alt="New picture"]'); await p.click('.end .go'); await toast('was saved'); assert.equal(api.files.size, 1); assert.notEqual((await row('test-game')).thumbnail_url, g.thumbnail_url);
+  await p.setInputFiles('input[type=file][accept^=image]', new URL('../assets/img/sky-stack.jpg', import.meta.url).pathname.slice(1)); await p.waitForSelector('.preview img[alt="New picture"]'); await p.click('.end .go'); await toast('was saved'); assert.equal(api.files.size, 1); assert.notEqual((await row('test-game')).thumbnail_url, g.thumbnail_url);
   await p.waitForSelector('tbody'); await p.click('tbody >> text=Delete'); await p.waitForSelector('dialog'); await p.click('dialog >> text=Cancel'); assert.ok(await row('test-game')); await p.click('tbody >> text=Delete'); await p.click('dialog .danger'); await toast('was deleted'); assert.equal(await row('test-game'), undefined); assert.equal(api.files.size, 0);
   // Categories
   await p.click('nav >> text=Categories'); await p.waitForSelector('.cats'); await shot(p, 'admin-categories'); const add = p.locator('main > .cat'); await add.getByLabel('Name', { exact: true }).first().fill('Word games'); await add.getByLabel('Short name').fill('Word'); await add.locator('button').click(); await toast('Word games was saved'); assert.equal((await p.$$('.cats .cat')).length, 11);
@@ -161,10 +161,80 @@ test('admin: filter, publish, feature, add with picture, edit, delete, categorie
 
 test('phone layouts do not scroll sideways', async () => {
   const context = { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true };
+  for (const path of ['/login.html', '/signup.html']) { await api.db.query('update site_settings set accounts_on = true'); const p = await open(path, { context }); await p.waitForSelector('.auth form'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path); await shot(p, 'phone' + path.replace(/\W/g, '-')); await p.context().close(); }
+  { const p = await open('/games/sudoku.html', { context }); await p.waitForSelector('.guest-hint'); await p.click('.poster'); await p.waitForSelector('.guest'); await shot(p, 'phone-guest'); await p.context().close(); await api.db.query('update site_settings set accounts_on = false'); }
   for (const path of ['/index.html', '/games.html', '/games/attic-tidy.html', '/privacy.html']) { const p = await open(path, { context }); await p.waitForSelector('.consent'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path); await shot(p, 'phone' + path.replace(/\W/g, '-')); await p.context().close(); }
   const p = await open('/admin/', { context }); await signIn(p, 'admin@example.test');
-  for (const v of ['overview', 'games', 'new', 'categories', 'featured', 'settings']) { await p.waitForSelector('nav'); await p.evaluate(v => { location.hash = v; }, v); await p.waitForTimeout(200); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); await shot(p, 'phone-admin-' + v); }
+  for (const v of ['overview', 'games', 'new', 'categories', 'featured', 'players', 'signin', 'settings']) { await p.waitForSelector('nav'); await p.evaluate(v => { location.hash = v; }, v); await p.waitForTimeout(200); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); await shot(p, 'phone-admin-' + v); }
   await p.context().close();
+});
+
+const TINY = `/*TEST GAME*/ GML.register('tiny-tap', { title: 'Tiny Tap', hint: 'Tap the red circle.', create(api) { let n = 0; const S = GML.kit.load('tiny', { all: 0 }); return { start() { n = 0; }, step() {}, tap() { n++; S.all++; GML.kit.save('tiny', S); api.add(1); if (n > 30) api.over(); }, draw(c) { c.fillStyle = '#ffd'; c.fillRect(0, 0, api.W, api.H); GML.kit.disc(c, api.W / 2, api.H / 2, 60, '#e33'); GML.ui.text(c, String(S.all), api.W / 2, api.H / 2, 40, '#fff'); } }; } });/*END*/`;
+const js = (code, name = 'my.js') => ({ name, mimeType: 'text/javascript', buffer: Buffer.from(code) });
+const accounts = v => api.db.query('update site_settings set accounts_on = $1', [v]);
+const kept = p => p.evaluate(() => Object.keys(localStorage).filter(k => /^gml-(best|save)/.test(k)));
+const saves = async email => (await api.db.query('select s.* from player_saves s join auth.users u on u.id = s.user_id where u.email = $1 order by game_key', [email])).rows;
+
+test('uploads: only the script is needed, and bad scripts are refused', async () => {
+  const p = await open('/admin/#new'); await signIn(p, 'admin@example.test'); await p.waitForSelector('.upload');
+  const up = async f => { await p.setInputFiles('input[accept^=".js"]', f); await p.waitForFunction(() => /\b(good|bad)\b/.test(document.querySelector('.trial-say').className), null, { timeout: 20000 }); const t = await p.textContent('.trial-say'); return t; };
+  for (const [code, why] of [["fetch('/x')", /internet/], ["localStorage.x = 1", /kit\.save/], ["const a = 1;", /does not call/], ["GML.register('a', {", /did not pass/], ["GML.register('a', { title: 'A', hint: 'b', create() { throw new Error('boom'); } })", /boom/], [TINY.replace('tiny-tap', 'sudoku'), /already used by Sudoku/]]) { assert.match(await up(js(code)), why); await p.evaluate(() => { document.querySelector('.trial-say').className = ''; }); }
+  assert.match(await up(js(TINY.replace('api.add(1);', "api.add(1); try { window['local' + 'Storage'].x = 1; api.score(500); } catch (e) {}"))), /works/);
+  const seal = await p.frames()[1].evaluate(() => { const out = {}; for (const [k, f] of Object.entries({ store: () => localStorage.length, cookie: () => document.cookie, up: () => parent.document.title })) try { f(); out[k] = 'open'; } catch (e) { out[k] = 'sealed'; } return out; }); assert.deepEqual(seal, { store: 'sealed', cookie: 'sealed', up: 'sealed' });
+  await p.evaluate(() => { document.querySelector('.trial-say').className = ''; }); assert.match(await up(js(TINY)), /works.*picture was taken/); await shot(p, 'admin-upload');
+  assert.equal(await p.getByLabel(/^Title/).inputValue(), 'Tiny Tap'); assert.equal(await p.getByLabel(/^Game page/).inputValue(), 'games/tiny-tap.html');
+  await p.getByLabel(/^Category/).first().selectOption('io'); await p.locator('fieldset:has-text("Publishing") select').selectOption('published'); await p.click('.end .go');
+  await p.waitForFunction(() => /was saved/.test(document.getElementById('toast').textContent)); assert.equal(api.files.size, 2);
+  const first = (await api.db.query("select * from games where script_key = 'tiny-tap'")).rows[0]; assert.match(first.script_path, /game-scripts\/tiny-tap\.[0-9a-f]{8}\.js$/);
+  // The page is there without a page file, and the game plays
+  let v = await open('/games/tiny-tap.html'); await v.waitForSelector('.poster[data-play=tiny-tap]'); assert.equal(await v.textContent('h1'), 'Tiny Tap'); assert.equal(await v.getAttribute('link[rel=canonical]', 'href'), 'https://www.gamingmindlabs.com/games/tiny-tap.html'); assert.equal((await v.$$('.cards .card')).length, 5); await shot(v, 'uploaded-game-page');
+  await v.click('.poster'); await v.waitForSelector('.stage.on'); await v.click('.stage'); assert.equal(await v.textContent('.hud b'), '1'); await v.context().close();
+  v = await open('/multiplayer-io-games.html'); await listed(v); await v.click('.card[data-slug=tiny-tap]'); await v.waitForSelector('.popup[open]'); await v.context().close();
+  v = await open('/games/no-such-game.html'); await v.waitForSelector('.gone'); assert.equal(await v.getAttribute('meta[name=robots]', 'content'), 'noindex'); await v.context().close();
+  // A new version replaces the script under the same name
+  await p.fill('input[type=search]', 'tiny tap'); await p.click('tbody >> text=Edit'); await p.waitForSelector('.upload'); assert.match(await up(js(TINY.replace("title: 'Tiny", "title: 'Big"))), /works/); await p.click('.end .go'); await p.waitForSelector('tbody');
+  const second = (await api.db.query("select * from games where script_key = 'tiny-tap'")).rows[0]; assert.notEqual(second.script_path, first.script_path); assert.equal(second.name, 'Tiny Tap'); await p.context().close();
+});
+
+test('accounts off: games save in the browser as before, and nothing asks for an account', async () => {
+  await accounts(false); const p = await open('/games/sudoku.html'); await listed(p); await p.waitForTimeout(300);
+  assert.equal(await p.$('.nav .me'), null); assert.equal(await p.$('.guest-hint'), null); await p.evaluate(() => GML.store.set('gml-best-sudoku', 7)); assert.deepEqual(await kept(p), ['gml-best-sudoku']);
+  await p.goto(SITE + '/signup.html'); await p.waitForSelector('.auth h1'); assert.match(await p.textContent('.auth h1'), /not open yet/); await p.context().close();
+});
+
+test('a guest is asked to sign up, keeps the score when they do, and nothing stays in the browser', async () => {
+  await accounts(true); await api.db.query('update site_settings set login_google = true');
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } }), p = await open('/games/tiny-tap.html', { ctx }); await p.waitForSelector('.guest-hint'); await shot(p, 'guest-hint');
+  await p.click('.poster'); await p.waitForSelector('.popup .guest'); await p.waitForSelector('.stage.on'); for (let i = 0; i < 4; i++) await p.click('.stage'); await shot(p, 'guest-in-game');
+  assert.deepEqual(await kept(p), []);
+  await p.click('.guest >> text=Sign up free'); await p.waitForSelector('.auth-box[open]'); assert.equal(await p.isVisible('.popup .over'), true); await shot(p, 'guest-signup');
+  await p.getByLabel('Player name').fill('Pip papa'); await p.getByLabel('Email').fill('pip@example.test'); await p.getByLabel('Password').fill('short'); await p.click('.auth .btn'); assert.equal(await p.$eval('.auth-box', d => d.open), true); assert.match(await p.textContent('.over strong'), /Paused/);
+  await p.getByLabel('Password').fill('longer-password'); await p.check('.tick input'); await p.click('.auth form > .btn'); await p.waitForSelector('.auth-box', { state: 'detached' }); await p.waitForSelector('.popup .guest', { state: 'detached' });
+  await p.click('.b-go'); await p.click('.stage'); assert.equal(await p.textContent('.hud b'), '5'); await p.click('.b-close'); await p.waitForTimeout(500);
+  let mine = await saves('pip@example.test'); assert.equal(mine.length, 1); assert.equal(mine[0].best, 5); assert.deepEqual(mine[0].data, { tiny: { all: 5 } }); assert.deepEqual(await kept(p), []);
+  await p.goto(SITE + '/account.html'); await p.waitForSelector('.mine .card'); assert.match(await p.textContent('.mine .card small'), /5/); assert.match(await p.textContent('h1'), /Pip papa/); await shot(p, 'account'); await ctx.close();
+  // Another device, with older scores in its browser: progress is there, old scores move over, and leave the browser
+  const c2 = await browser.newContext(), q = await open('/login.html', { ctx: c2 }); await q.evaluate(() => { localStorage.setItem('gml-best-wing-it', '12'); localStorage.setItem('gml-best-tiny-tap', '2'); localStorage.setItem('gml-save-fossils', '{"coins":9}'); }); await q.waitForSelector('.auth form'); await shot(q, 'login');
+  await q.getByLabel('Email').fill('pip@example.test'); await q.getByLabel('Password').fill('wrong-password'); await q.click('.auth form > .btn'); await q.waitForSelector('.auth-say.bad'); await q.getByLabel('Password').fill('longer-password'); await q.click('.auth form > .btn'); await q.waitForSelector('.mine'); await q.waitForTimeout(500);
+  mine = await saves('pip@example.test'); assert.deepEqual(mine.map(r => [r.game_key, r.best]), [['fossil-diggers', 0], ['tiny-tap', 5], ['wing-it', 12]]); assert.deepEqual(mine[0].data, { fossils: { coins: 9 } }); assert.deepEqual(await kept(q), []);
+  await q.goto(SITE + '/games/tiny-tap.html'); await q.waitForSelector('.poster[data-play]'); await q.click('.poster'); await q.waitForSelector('.stage.on'); assert.equal(await q.textContent('.hud span:nth-of-type(2) b'), '5'); await q.click('.stage'); await q.click('.b-close'); await q.waitForTimeout(400); assert.deepEqual((await saves('pip@example.test'))[1].data, { tiny: { all: 6 } });
+  // Logging out leaves nothing; deleting removes everything
+  await q.goto(SITE + '/account.html'); await q.waitForSelector('.mine'); await q.click('.btn.danger'); await q.click('.btn.danger'); await q.waitForURL(/index\.html/); assert.deepEqual(await saves('pip@example.test'), []); assert.equal(await q.evaluate(() => localStorage.getItem('gml-player')), null); await c2.close();
+});
+
+test('children are not asked to sign up, and their pages are not counted', async () => {
+  await accounts(true);
+  const p = await open('/games/lion-barber.html', { consent: true }); await listed(p); await p.waitForSelector('.nav .me', { state: 'attached' }); assert.equal(await p.$('.guest-hint'), null); await p.click('.poster'); await p.waitForSelector('.popup[open]'); await p.waitForTimeout(300); assert.equal(await p.$('.guest'), null); await p.context().close();
+  await api.db.query("update games set category = 'kids' where script_key = 'tiny-tap'"); const q = await open('/games/tiny-tap.html', { consent: true }); await q.waitForSelector('.poster[data-play]'); await q.waitForTimeout(300); assert.equal(await q.evaluate(() => typeof window.gtag), 'undefined'); assert.equal(await q.$('.guest-hint'), null); await q.context().close();
+  const s = await open('/signup.html', { consent: true }); await s.waitForSelector('.auth form'); assert.equal(await s.evaluate(() => typeof window.gtag), 'undefined'); assert.equal((await s.$$('.with')).length, 1); await shot(s, 'signup'); await s.context().close();
+});
+
+test('admin: players, administrators and sign-in switches', async () => {
+  const p = await open('/admin/#signin'), toast = re => p.waitForFunction(s => new RegExp(s).test(document.getElementById('toast').textContent), re); await signIn(p, 'admin@example.test'); await p.waitForSelector('.switch'); await shot(p, 'admin-signin');
+  const flip = n => p.click('.switch[aria-label="' + n + '"]'); await api.db.query('update site_settings set login_google = false'); await p.reload(); await p.waitForSelector('.switch');
+  await flip('Google'); await toast('not set up in Supabase'); api.state.google = true; await p.reload(); await p.waitForSelector('.switch'); await flip('Google'); await toast('Google is on'); assert.equal((await api.db.query('select login_google v from site_settings')).rows[0].v, true); await p.waitForSelector('.switch[aria-label=Google][aria-checked=true]'); await flip('Google'); await toast('Google is off');
+  await p.click('nav >> text=Players'); await p.waitForSelector('.face'); await shot(p, 'admin-players'); await p.fill('input[type=search]', 'other@'); await p.waitForFunction(() => document.querySelectorAll('.face').length === 1);
+  await p.click('text=Make administrator'); await p.click('dialog .danger'); await toast('administrator now'); await p.click('text=Remove administrator'); await p.click('dialog .danger'); await toast('no longer'); await p.context().close();
 });
 
 test('no page threw an error or broke the admin security policy', () => assert.deepEqual(errors, []));

@@ -8,10 +8,15 @@
   const { ga4Id: ID, gtmId: BOX } = window.GML_CONFIG || {};
   if (!/^G-[A-Z0-9]+$/.test(ID || '')) return;
   const root = document.currentScript.src.replace(/assets\/js\/analytics\.js.*$/, '');
+  // The shared game page learns its category from the database, so there this waits for it
+  if (document.querySelector('main[data-game-page]') && !window.GML_CATALOG) document.addEventListener('gml-catalog', run, { once: true }); else run();
+
+  function run() {
   const PAGES = { 'arcade-games': 'arcade', 'racing-car-games': 'racing', 'shooting-action-games': 'action', 'multiplayer-io-games': 'io', 'puzzle-brain-games': 'puzzle', 'adventure-platformer-games': 'adventure', 'simulation-management-games': 'sim', 'sports-games': 'sports', 'casual-clicker-games': 'casual', 'dress-up-creative-kids-games': 'kids' };
   const pageCategory = path => PAGES[(path || '').split('/').pop().replace('.html', '')] || '';
   const crumb = document.querySelector('.play .crumbs a:last-of-type'), poster = document.querySelector('.play [data-play]');
   if ((pageCategory(location.pathname) || (crumb && pageCategory(crumb.getAttribute('href')))) === 'kids') return;
+  if (/\/(login|signup|account)(\.html)?$/.test(location.pathname)) return; // never on pages where people type an email address
 
   const KEY = 'gml-consent', gpc = navigator.globalPrivacyControl === true;
   const choice = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
@@ -84,8 +89,8 @@
   function ask() {
     if (document.querySelector('.consent')) return;
     const box = document.createElement('section');
-    box.className = 'consent'; box.setAttribute('aria-label', 'Counting visits');
-    box.innerHTML = '<p>May we count your visit with Google Analytics? It uses cookies and shows us which games get played. <a>Read more</a></p><div class="row"><button type="button" class="btn">Yes</button><button type="button" class="btn">No</button></div>';
+    box.className = 'consent'; box.setAttribute('aria-label', 'Cookies');
+    box.innerHTML = '<p>Please enable cookies for a better experience. They help us see which games get played. <a>Read more</a></p><div class="row"><button type="button" class="btn">Enable cookies</button><button type="button" class="btn">No thanks</button></div>';
     box.querySelector('a').href = root + 'privacy.html';
     box.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => {
       try { localStorage.setItem(KEY, i ? 'no' : 'yes'); } catch (e) { /* storage blocked: asked again on the next page */ }
@@ -94,10 +99,11 @@
     document.body.append(box);
   }
   const legal = document.querySelector('.legal'), own = document.getElementById('choice');
-  if (legal && !gpc) { const b = document.createElement('button'); b.type = 'button'; b.dataset.consent = ''; b.textContent = 'Visit counting choice'; legal.append(b); }
+  if (legal && !gpc) { const b = document.createElement('button'); b.type = 'button'; b.dataset.consent = ''; b.textContent = 'Cookie choice'; legal.append(b); }
   if (own && !gpc) own.hidden = false;
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-consent]')) ask(); });
 
   if (gpc || choice() === 'no') return;
   if (choice() === 'yes') start(); else ask();
+  }
 })();

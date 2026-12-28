@@ -20,9 +20,11 @@
       return await r.json();
     } finally { clearTimeout(t); }
   };
-  // The engine knows a game by its script name, so that is its key here as well
-  const keyOf = g => g.script_path.slice('assets/js/games/'.length, -3);
-  const good = g => g && typeof g.name === 'string' && /^games\/[a-z0-9-]+\.html$/.test(g.game_url) && /^assets\/js\/games\/[a-z0-9-]+\.js$/.test(g.script_path) && PICTURE.test(g.thumbnail_url);
+  // The engine knows a game by its script name, so that is its key here as well.
+  // Scripts uploaded in the dashboard are named key.version.js and only accepted from our own storage.
+  const UPLOADS = C.supabaseUrl + '/storage/v1/object/public/game-scripts/', uploaded = path => path.startsWith(UPLOADS) && /^[a-z0-9-]+\.[0-9a-f]{8}\.js$/.test(path.slice(UPLOADS.length));
+  const keyOf = g => g.script_path.split('/').pop().split('.')[0];
+  const good = g => g && typeof g.name === 'string' && /^games\/[a-z0-9-]+\.html$/.test(g.game_url) && (/^assets\/js\/games\/[a-z0-9-]+\.js$/.test(g.script_path) || uploaded(g.script_path)) && PICTURE.test(g.thumbnail_url);
   const full = path => /^https?:/.test(path) ? path : root + path;
   const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
   const attr = (el, name, value) => { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); };
@@ -33,7 +35,7 @@
   const grids = $$('main .cards').map(el => {
     const box = el.closest('section'), more = $('a.more', box);
     const kind = $('#q') ? 'all' : box.classList.contains('strip') ? 'strip' : $('h2.sr', box) ? 'category' : file === 'index.html' ? 'featured' : 'related';
-    return { el, box, kind, page: kind === 'strip' ? more.getAttribute('href') : file, cards: new Map($$('.card[data-slug]', el).map((c, i) => [c.dataset.slug, { c, i }])) };
+    return { el, box, kind: el.closest('[data-game-page]') ? 'none' : kind, page: kind === 'strip' ? more.getAttribute('href') : file, cards: new Map($$('.card[data-slug]', el).map((c, i) => [c.dataset.slug, { c, i }])) };
   });
 
   function card(g, key, old) {
@@ -42,6 +44,7 @@
       c = document.createElement('a'); c.className = 'card'; c.dataset.slug = key;
       c.innerHTML = '<span class="art"><img alt="" width="400" height="300" loading="lazy"><span class="tag">Play</span></span><b></b><small></small>';
     }
+    if (!old && uploaded(g.script_path)) c.dataset.clip = 'no'; // no preview clip to look for
     const img = $('.art img', c), pic = full(g.thumbnail_url);
     if (img && img.src !== pic) img.src = pic;
     if (c.href !== root + g.game_url) c.href = root + g.game_url;
@@ -54,6 +57,7 @@
 
   function lists(map, cats) {
     for (const grid of grids) {
+      if (grid.kind === 'none') continue; // filled by fillPage
       const cat = cats.find(c => c.page_url === grid.page);
       if ((grid.kind === 'strip' || grid.kind === 'category') && !cat) continue;
       const wanted = ([key, g]) => grid.kind === 'all' || (grid.kind === 'related' ? grid.cards.has(key) : grid.kind === 'featured' ? g.is_featured : g.category === cat.slug || g.second_category === cat.slug);
@@ -88,7 +92,9 @@
 
   // ---------- Game page and home page ----------
 
-  const poster = $('.play [data-play]'), pageKey = poster && poster.dataset.play;
+  // game.html is the page of every game that has no page file of its own. It finds its game by the address.
+  const blank = $('main[data-game-page]'), poster = $('.play .poster');
+  let pageKey = poster && poster.dataset.play;
   function gone() {
     if ($('.gone')) return;
     const main = $('main'), box = document.createElement('section'), robots = $('meta[name="robots"]');
@@ -107,7 +113,19 @@
     $$('main > [data-was]').forEach(el => { el.hidden = el.dataset.was === 'hidden'; el.style.removeProperty('display'); delete el.dataset.was; });
     if (robots && robots.dataset.was) robots.content = robots.dataset.was;
   }
-  function gamePage(map) {
+  function fillPage(map, cats) {
+    const found = [...map].find(([, g]) => g.game_url === 'games/' + file.replace(/(\.html)?$/, '.html'));
+    if (!found) return gone();
+    const [key, g] = found, cat = cats.find(c => c.slug === g.category), link = $('.crumbs a:last-of-type'), at = 'https://www.gamingmindlabs.com/' + g.game_url;
+    pageKey = key; poster.dataset.play = key;
+    link.href = root + (cat && cat.page_url || 'games.html#' + g.category); put(link, g.group);
+    for (const [s, a] of [['link[rel="canonical"]', 'href'], ['meta[property="og:url"]', 'content']]) attr($(s), a, at);
+    if (document.title.startsWith('Free online game')) document.title = g.name + ' | Gaming Mind Labs';
+    const near = $('.cards', blank), same = [...map].filter(([k, x]) => k !== key && x.category === g.category);
+    near.replaceChildren(...(same.length ? same : [...map].filter(([k]) => k !== key)).slice(0, 5).map(([k, x]) => card(x, k)));
+  }
+  function gamePage(map, cats) {
+    if (blank) fillPage(map, cats);
     if (!pageKey) return;
     const g = map.get(pageKey);
     if (!g) return gone();
@@ -119,7 +137,7 @@
   }
   async function gameText() {
     if (!pageKey || !window.GML_CATALOG.has(pageKey)) return;
-    const [g] = await ask('games?select=description,seo_title,seo_description&script_path=eq.' + encodeURIComponent('assets/js/games/' + pageKey + '.js'));
+    const [g] = await ask('games?select=description,seo_title,seo_description&script_path=eq.' + encodeURIComponent(window.GML_CATALOG.get(pageKey).script_path));
     if (!g) return;
     if (g.description) put($('.play .lead'), g.description);
     if (g.seo_title) { if (document.title !== g.seo_title) document.title = g.seo_title; attr($('meta[property="og:title"]'), 'content', g.seo_title); }
@@ -144,7 +162,8 @@
     if (!map.size) throw new Error('The database has no published games'); // more likely a setup mistake than an empty site
     window.GML_CATALOG = map;
     GML.hidden = key => !map.has(key);
-    categories(cats); lists(map, cats); gamePage(map); hero(map);
+    GML.source = key => { const g = map.get(key); return g && uploaded(g.script_path) ? g.script_path : ''; };
+    categories(cats); lists(map, cats); gamePage(map, cats); hero(map);
     document.dispatchEvent(new Event('gml-best')); // new cards get their best score too
     document.dispatchEvent(new Event('gml-catalog'));
   }

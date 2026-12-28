@@ -11,7 +11,7 @@ export async function database() {
   await db.exec(`
     create role anon nologin; create role authenticated nologin;
     create schema auth; create schema storage;
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{"provider":"email"}', created_at timestamptz default now(), last_sign_in_at timestamptz, email_confirmed_at timestamptz default now());
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
     grant usage on schema auth, storage, public to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
@@ -22,7 +22,8 @@ export async function database() {
     alter default privileges in schema public grant all on tables to anon, authenticated;`);
   await db.exec(sql('migrations/20261228000000_games_cms.sql'));
   await db.exec(sql('seed.sql'));
-  await db.query('insert into auth.users values ($1, $2), ($3, $4)', [ADMIN, 'admin@example.test', OTHER, 'other@example.test']);
+  await db.exec(sql('migrations/20261228100000_players_and_uploads.sql'));
+  await db.query('insert into auth.users (id, email) values ($1, $2), ($3, $4)', [ADMIN, 'admin@example.test', OTHER, 'other@example.test']);
   await db.query('insert into public.admin_users (user_id) values ($1)', [ADMIN]);
   // Runs one statement as a visitor (uid null) or a signed-in account
   const as = (uid, text, args) => db.transaction(async tx => {

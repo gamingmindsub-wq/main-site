@@ -9,7 +9,7 @@ adjusts itself. The game manager is at `/admin/` on the same website, so there i
 2. Open **SQL Editor**, paste all of `supabase/migrations/20261228000000_games_cms.sql` and press Run.
 3. Do the same with `supabase/seed.sql`. This adds the 114 games and 10 categories.
    To check: `select count(*) from games;` should say 114.
-4. Open **Authentication > Sign In / Providers** and turn **off** "Allow new users to sign up".
+4. Run `supabase/migrations/20261228100000_players_and_uploads.sql` as well (player accounts and uploads).
 5. Open **Authentication > Users > Add user**, and create your own login with a long password.
 6. Back in **SQL Editor**, make that login an administrator (use your own address):
 
@@ -45,17 +45,21 @@ Visitors see a change within about a minute, on their next page. The page of a h
 
 ## 4. Adding a new game
 
-Game code is never uploaded in the game manager. It goes through the project, so it can be checked first.
+You only need the game's `.js` file.
 
-1. Add `assets/js/games/my-game.js`. It must call `GML.register('my-game', ...)`.
-2. Copy an existing page to `games/my-game.html` and change its texts, links and `data-play="my-game"`.
-3. If you like, add a preview clip at `assets/preview/my-game.mp4`.
-4. Commit and push. Vercel deploys it.
-5. In the game manager choose **Add New Game**, upload the picture and press **Check files**.
-6. Set the status to Published. Publishing is refused until both files are live and match each other.
+1. Choose **Add New Game** and pick the file. It is checked and then played for a few seconds in a sealed frame that cannot
+   reach the website, the login or the internet.
+2. If it works, the name, description, address and a picture are filled in. Change what you like, and choose a category.
+3. Set the status to Published and save. The page `/games/<name>.html` is there at once, made by the shared page `game.html`.
 
-Between steps 4 and 6 the page says the game is not available. For search engines, also add the page to `sitemap.xml`
-and a card to `games.html`; `node tools/inventory.mjs --check` tells you if a game is missing there.
+To fix a game, open it and upload a new version. It must register the same name, so scores and progress stay.
+
+The file must call `GML.register('my-game', { title, hint, create(api) })`, like the ones in `assets/js/games`. It is refused
+when it uses the internet, browser storage, other files or web addresses. To save progress use `GML.kit.save` and
+`GML.kit.load`. The checks catch mistakes; they cannot prove that code is harmless, so only upload scripts you trust.
+
+A game can still be added to the website project instead: `assets/js/games/my-game.js` plus a page `games/my-game.html`. That
+gives it its own guide texts, search data and preview clip, which is better for Google. Add such a page to `sitemap.xml`.
 
 ## Good to know
 

@@ -24,8 +24,8 @@ GML.kit = (function () {
       const l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y };
     },
     drawStick(c, m) { if (!m.o) return; K.disc(c, m.o.x, m.o.y, 46, 'rgba(255,255,255,.2)'); K.disc(c, m.f.x, m.f.y, 20, 'rgba(255,255,255,.5)'); },
-    load(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem('gml-save-' + k) || '{}') }; } catch (e) { return { ...d }; } },
-    save(k, v) { try { localStorage.setItem('gml-save-' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } },
+    load(k, d) { try { return { ...d, ...JSON.parse(GML.store.get('gml-save-' + k) || '{}') }; } catch (e) { return { ...d }; } },
+    save(k, v) { GML.store.set('gml-save-' + k, JSON.stringify(v)); },
     /* An animal seen from the side, facing right, feet at (x, y), about 40 units tall at size 1.
        o: body, belly, ears (round, long, point, flop, horn, none), beak, snout, tail (thin, bushy, stub), dir, legs, hat, scarf, spike, eye */
     beast(c, x, y, s, o, t = 0) {

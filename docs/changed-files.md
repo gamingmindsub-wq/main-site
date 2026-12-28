@@ -31,3 +31,18 @@ No game script, game page or other listing page was changed.
 
 The `games` table has two fields beyond your list: `card_label` (the small text on each card, used by search) and
 `second_category` (Tea Cart Drift is in both Arcade and Racing).
+
+## Added with player accounts and uploads
+
+| File | Purpose |
+| --- | --- |
+| `login.html`, `signup.html`, `account.html` | The account pages |
+| `assets/js/account.js` | Login, sign-up, messages to guests, saving progress to the account |
+| `game.html` | The shared page of uploaded games |
+| `game-test.html`, `assets/js/game-test.js` | The sealed test of an uploaded script |
+| `assets/js/vendor/supabase.js` | Moved here from `admin/vendor` |
+| `supabase/migrations/20261228100000_players_and_uploads.sql` | Progress, switches, player list, script storage |
+| `docs/accounts-setup.md` | Setup guide |
+
+Also changed: `engine.js` and `kit.js` (scores and progress go through one place), `site.js`, `catalog.js`, `analytics.js`, the
+dashboard, and the texts about saving on the about, support, privacy, terms, home, simulation and kids' pages.

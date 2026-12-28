@@ -14,7 +14,10 @@
 
    The rest of the site can follow a game through the document event 'gml-game', with detail
    { type: 'open' | 'start' | 'pause' | 'resume' | 'over' | 'exit', slug, title, score, next }.
-   GML.hidden(slug), when set, returns true for games that must not be offered as the next one. */
+   GML.hidden(slug), when set, returns true for games that must not be offered as the next one.
+   GML.source(slug), when set, returns the address of a game's script when it is not in the games folder.
+   GML.store reads and writes scores and progress. account.js sets GML.keep and GML.ready to send them to the
+   player's account and not to the browser. */
 window.GML = (function () {
   'use strict';
   const BASE = document.currentScript.src.replace(/engine\.js.*$/, 'games/');
@@ -48,8 +51,12 @@ window.GML = (function () {
   ];
   const defs = {}, loading = {}, TOUCH = matchMedia('(pointer: coarse)').matches;
   const store = {
-    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+    memo: new Map(), // what this page knows, when it is not kept in the browser
+    get(k) { if (store.memo.has(k)) return store.memo.get(k); try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) {
+      if (window.GML.keep && window.GML.keep(k, String(v))) return;
+      try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ }
+    }
   };
   const line = d => '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
   const icon = body => '<svg viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>';
@@ -88,8 +95,8 @@ window.GML = (function () {
     if (defs[slug]) return Promise.resolve(defs[slug]);
     return loading[slug] = loading[slug] || new Promise((ok, fail) => {
       const s = document.createElement('script');
-      s.src = BASE + slug + '.js';
-      s.onload = () => ok(defs[slug]);
+      s.src = (window.GML.source && window.GML.source(slug)) || BASE + slug + '.js';
+      s.onload = () => { if (defs[slug]) return ok(defs[slug]); delete loading[slug]; fail(new Error(slug + ' did not register')); };
       s.onerror = () => { delete loading[slug]; fail(new Error('Could not load ' + slug)); };
       document.head.append(s);
     });
@@ -306,7 +313,7 @@ window.GML = (function () {
 
   async function open(slug) {
     let def;
-    try { def = await load(slug); } catch (e) { alert('This game could not be loaded. Check your connection and try again.'); return; }
+    try { [def] = await Promise.all([load(slug), window.GML.ready]); } catch (e) { alert('This game could not be loaded. Check your connection and try again.'); return; }
     if (!dialog) {
       dialog = document.createElement('dialog');
       dialog.className = 'popup';
@@ -365,5 +372,5 @@ window.GML = (function () {
     icon(c, s, x, y, size) { c.font = size + 'px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(s, x, y + size * .06); },
     on(b, x, y) { return x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h; }
   };
-  return { ui, register(slug, def) { defs[slug] = def; }, open };
+  return { ui, store, register(slug, def) { defs[slug] = def; }, open };
 })();

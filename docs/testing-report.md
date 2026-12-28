@@ -1,6 +1,6 @@
 # Testing report, 28 December 2026
 
-Run on Windows 11 with Chrome and Node 26. 21 automated tests, all passing.
+Run on Windows 11 with Chrome and Node 26. 31 automated tests, all passing.
 
 | Area | What was checked | Result |
 | --- | --- | --- |
@@ -17,6 +17,11 @@ Run on Windows 11 with Chrome and Node 26. 21 automated tests, all passing.
 | Analytics | Nothing before yes, after no, with Global Privacy Control, or for kids' games. Each event sent once, in order. A broken tag does not affect a game | Pass |
 | Layout | Four public pages and all six admin screens at phone size have no sideways scrolling | Pass |
 
+| Uploads | Seven kinds of bad script refused. The test frame cannot reach storage, cookies or the dashboard. An uploaded game gets a page, a card and a picture, and can be updated | Pass |
+| Accounts | Guest message, sign-up inside a game with the score kept, second device, old browser scores moved over, log out, delete account. No scores left in the browser | Pass |
+| Administrators | Asking for access, letting in, removing, switches | Pass |
+| Kids | No sign-up message, no analytics | Pass |
+
 ## Not tested yet, because it needs your accounts
 
 - Changes on the real Supabase project. Reading works there and visitors were refused every change, but signing in and
@@ -24,6 +29,8 @@ Run on Windows 11 with Chrome and Node 26. 21 automated tests, all passing.
   for Supabase's web API. File size and type limits are enforced by Supabase Storage itself and were only checked as settings.
 - Events arriving in Google Analytics. The real container `GTM-T24S76WS` was loaded and its hits read on this PC
   (`tests/gtm.probe.mjs`): right property, each event once, cleaned addresses, nothing personal. They were not sent on.
+- Logging in through Google, LinkedIn and Facebook, and the emails, which need your keys and an email service.
+- Uploading a script to the real storage.
 - Safari and Firefox.
 
 After setup, check these by hand: sign in, unpublish a game and look at the site, upload a picture, and follow part 5 of
