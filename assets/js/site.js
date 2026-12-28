@@ -96,16 +96,17 @@
   }
 
   // Games page: search box and category buttons. games.html#puzzle opens with that filter on.
-  const filters = $$('[data-filter]');
-  if (filters.length) {
-    const q = $('#q'), cards = $$('.card[data-type]'), none = $('.none');
+  // Cards and buttons are looked up each time, because catalog.js may add or remove some.
+  const chips = $('.chips');
+  if (chips) {
+    const q = $('#q'), none = $('.none'), buttons = () => $$('[data-filter]', chips);
     let type = 'all';
     const apply = () => {
       const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
       let shown = 0;
-      filters.forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === type));
-      cards.forEach(c => {
-        const text = c.textContent.toLowerCase();
+      buttons().forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === type));
+      $$('.card[data-type]').forEach(c => {
+        const text = (c.textContent + ' ' + (c.dataset.words || '')).toLowerCase();
         c.hidden = !((type === 'all' || c.dataset.type.split(' ').includes(type)) && words.every(w => text.includes(w)));
         if (!c.hidden) shown++;
       });
@@ -113,10 +114,11 @@
     };
     const fromHash = () => {
       const want = location.hash.slice(1);
-      type = filters.some(b => b.dataset.filter === want) ? want : 'all';
+      type = buttons().some(b => b.dataset.filter === want) ? want : 'all';
       apply();
     };
-    filters.forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', '#' + b.dataset.filter); type = b.dataset.filter; apply(); }));
+    chips.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; history.replaceState(null, '', '#' + b.dataset.filter); type = b.dataset.filter; apply(); });
+    document.addEventListener('gml-catalog', fromHash);
     q.addEventListener('input', apply);
     addEventListener('hashchange', fromHash);
     fromHash();
@@ -148,4 +150,11 @@
     clear.textContent = 'Scores cleared';
     clear.disabled = true;
   });
+
+  // Published games from the database, and visitor numbers. Both do nothing until config.js is filled in.
+  for (const name of ['config', 'catalog', 'analytics']) {
+    const s = document.createElement('script');
+    s.src = root + 'assets/js/' + name + '.js'; s.async = false; // keeps them in this order
+    document.head.append(s);
+  }
 })();

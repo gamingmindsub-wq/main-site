@@ -10,7 +10,11 @@
    pad() and drawPad(ctx) (left, right and jump buttons for touch screens), score(n), add(n), over(text, title), sfx(name)
    W and H are the size of the playing area in game units. They follow the shape of the screen
    and are never smaller than 360 x 560.
-   Games with draw() get a canvas; the others build their own HTML inside api.stage. */
+   Games with draw() get a canvas; the others build their own HTML inside api.stage.
+
+   The rest of the site can follow a game through the document event 'gml-game', with detail
+   { type: 'open' | 'start' | 'pause' | 'resume' | 'over' | 'exit', slug, title, score, next }.
+   GML.hidden(slug), when set, returns true for games that must not be offered as the next one. */
 window.GML = (function () {
   'use strict';
   const BASE = document.currentScript.src.replace(/engine\.js.*$/, 'games/');
@@ -119,10 +123,12 @@ window.GML = (function () {
   }
 
   let dialog = null, endGame = null, opener = null, pushed = false;
+  const hidden = slug => !!(window.GML.hidden && window.GML.hidden(slug));
 
   // One play session inside the popup. Returns a function that ends it.
   function play(slug, def) {
-    const next = GAMES[(GAMES.findIndex(g => g[0] === slug) + 1) % GAMES.length];
+    let at = GAMES.findIndex(g => g[0] === slug), next;
+    for (let i = 0; i < GAMES.length; i++) { next = GAMES[at = (at + 1) % GAMES.length]; if (!hidden(next[0])) break; }
     dialog.setAttribute('aria-label', def.title);
     dialog.innerHTML =
       '<div class="arcade"><div class="hud"><strong>' + def.title + '</strong><span>Score<b>0</b></span><span>Best<b>0</b></span>' +
@@ -171,9 +177,11 @@ window.GML = (function () {
           document.dispatchEvent(new Event('gml-best'));
         }
         show('over', title || 'Game over', say, 'Play again');
+        tell('over');
       }
     };
     const game = def.create(api);
+    const tell = type => document.dispatchEvent(new CustomEvent('gml-game', { detail: { type, slug, title: def.title, score, next: next[0] } }));
 
     function show(to, title, say, label) {
       state = to; api.held.clear(); api.fingers.clear();
@@ -187,11 +195,12 @@ window.GML = (function () {
       else go.focus({ preventScroll: true });
     }
     function resume() {
+      if (state === 'pause') tell('resume');
       state = 'run'; over.hidden = true; stage.classList.add('on');
       stage.focus({ preventScroll: true });
     }
     function begin() {
-      api.score(0); game.start();
+      api.score(0); game.start(); tell('start');
       if (!game.draw || game.calm) return resume(); // puzzles need no countdown
       let n = 3;
       state = 'count'; over.hidden = false; over.classList.add('count');
@@ -208,6 +217,7 @@ window.GML = (function () {
       if (state === 'count') clearTimeout(timer);
       else if (state !== 'run') return;
       show('pause', 'Paused', 'Your game is waiting.', 'Continue');
+      tell('pause');
     }
 
     on(go, 'click', () => { state === 'pause' ? resume() : begin(); });
@@ -284,11 +294,13 @@ window.GML = (function () {
 
     on(window, 'keyup', e => { api.held.delete(e.key === ' ' ? 'space' : KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]); });
 
+    tell('open');
     const stopScreen = game.draw ? screen(stage, api, game, () => state === 'run') : null;
     begin();
     return () => {
       if (score > best) { store.set('gml-best-' + slug, score); document.dispatchEvent(new Event('gml-best')); } // closing a game keeps its score
       state = 'closed'; clearTimeout(timer); stop.abort(); if (stopScreen) stopScreen();
+      tell('exit');
     };
   }
 

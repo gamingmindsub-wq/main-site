@@ -1,2 +1,8 @@
 GAME-PLAN.md
 README.md
+tests
+docs
+supabase
+dist
+dist-*
+node_modules

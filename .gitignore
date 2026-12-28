@@ -2,3 +2,7 @@ GAME-PLAN.md
 .claude/
 .vercel/
 .env*
+!.env.example
+dist/
+dist-*/
+node_modules/
