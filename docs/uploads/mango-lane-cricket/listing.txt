@@ -1,0 +1,16 @@
+MANGO LANE CRICKET: what to put in the admin form
+=================================================
+
+Game file:        mango-lane-cricket.js
+Picture:          mango-lane-cricket.jpg
+
+Title:            Mango Lane Cricket
+Description:      Chase the target in a lane full of mango trees. Find the gap, time your swing and lift the ball over the wall for six. Just keep it away from Auntie's open window, because that counts as out.
+Type of game:     Cricket
+Category:         Sports games
+Second category:  None
+Status:           Published
+Slug, game page and game script fill themselves in. Leave them as they are.
+
+SEO title:        Mango Lane Cricket: Free Cricket Game Online
+SEO description:  Tap to bat, find the gap in the field and chase the target. A free street cricket batting game for phone and PC, with no download.
